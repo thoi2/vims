@@ -14,6 +14,7 @@ public class UserSession implements Closeable {
     private final WebSocketSession webSocketSession;
     private String roomCode;
     private Long userId;
+    private volatile boolean publishingReady = false;
 
     private WebRtcEndpoint outgoingMedia;
     private final ConcurrentMap<String, WebRtcEndpoint> incomingMedia = new ConcurrentHashMap<>();
@@ -57,7 +58,8 @@ public class UserSession implements Closeable {
     public WebRtcEndpoint getOutgoingMedia() { return outgoingMedia; }
     public void setOutgoingMedia(WebRtcEndpoint outgoingMedia) { this.outgoingMedia = outgoingMedia; }
     public ConcurrentMap<String, WebRtcEndpoint> getIncomingMedia() { return incomingMedia; }
-
+    public boolean isPublishingReady() { return publishingReady; }
+    public void setPublishingReady(boolean ready) {this.publishingReady = ready;}
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
