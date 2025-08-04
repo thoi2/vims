@@ -75,8 +75,6 @@ CREATE TABLE IF NOT EXISTS messages (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     room_id BIGINT NULL COMMENT '강의장 채팅용 (rooms.id 참조)',
     sender_id BIGINT NOT NULL COMMENT '발신자 (users.id 참조)',
-    receiver_id BIGINT NULL COMMENT 'DM 수신자용 (users.id 참조)',
-    message_type ENUM('CHAT', 'ANNOUNCEMENT', 'SYSTEM', 'DM') NOT NULL COMMENT '메시지 타입',
     content TEXT NOT NULL COMMENT '메시지 내용',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '생성 시간',
 
@@ -84,11 +82,7 @@ CREATE TABLE IF NOT EXISTS messages (
     FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (receiver_id) REFERENCES users(id) ON DELETE CASCADE,
 
-    INDEX idx_room_messages (room_id, created_at),
-    INDEX idx_dm_messages (sender_id, receiver_id, created_at),
-    INDEX idx_message_type (message_type, created_at),
-    INDEX idx_sender_messages (sender_id, created_at),
-    INDEX idx_receiver_messages (receiver_id, created_at)
+    INDEX idx_room_messages (room_id, created_at)
 );
 
 -- 7. recordings

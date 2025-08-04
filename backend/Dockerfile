@@ -24,8 +24,8 @@ WORKDIR /app
 # Create non-root user for security
 RUN addgroup --system spring && adduser --system spring --ingroup spring
 
-# Copy the built jar from builder stage
-COPY --from=builder /app/build/libs/*.jar app.jar
+# Copy the built jar from builder stage (파일명 고정)
+COPY --from=builder /app/build/libs/app.jar app.jar
 
 # Change ownership to spring user
 RUN chown spring:spring app.jar

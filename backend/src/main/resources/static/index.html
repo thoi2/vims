@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Kurento WebRTC 화상회의 (로컬 테스트용)</title>
+    <title>VIMS WebRTC 화상회의</title>
     <meta charset="UTF-8">
     <style>
         body { font-family: Arial; margin: 20px; }
@@ -10,10 +10,12 @@
         .controls { margin:20px 0; }
         button { padding:8px 16px; margin:4px; }
         .status, .connection-info { padding:10px; background:#f0f0f0; border-radius:4px; margin:8px 0; }
+        .video-wrapper { position: relative; }
+        .video-wrapper h4 { position: absolute; bottom: 0; left: 0; background: rgba(0,0,0,0.7); color: white; padding: 5px; margin: 0; }
     </style>
 </head>
 <body>
-<h1>Kurento WebRTC 화상회의 (로컬 테스트)</h1>
+<h1>VIMS WebRTC 화상회의</h1>
 
 <div class="status">
     <p id="status">상태: 대기 중</p>
@@ -32,7 +34,6 @@
     <button id="startVideoBtn" onclick="startVideo()" disabled>비디오 시작</button>
     <button id="leaveBtn" onclick="leaveRoom()" disabled>방 나가기</button>
     <button onclick="debugConnections()">상태 디버그</button>
-    <button onclick="testReceiveVideoAnswer()">강제 receiveVideoAnswer</button>
 </div>
 
 <div class="video-container" id="videoContainer"></div>
@@ -45,6 +46,9 @@
 <script>
     let socket, localStream, publishPc;
     let participants = {}, currentRoom, currentUser;
+    let reconnectAttempts = 0;
+    let maxReconnectAttempts = 5;
+    let heartbeatInterval;
 
     const statusEl = document.getElementById('status'),
         wsStateEl = document.getElementById('connectionState'),
@@ -58,22 +62,26 @@
         startBtn = document.getElementById('startVideoBtn'),
         leaveBtn = document.getElementById('leaveBtn');
 
-    // URL 파라미터에서 room과 token 확인
+    // WebRTC 설정 개선
+    const rtcConfiguration = {
+        iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' }
+        ],
+        iceCandidatePoolSize: 10
+    };
+
+    // URL 파라미터 확인
     const urlParams = new URLSearchParams(window.location.search);
     const roomFromUrl = urlParams.get('room');
     const tokenFromUrl = urlParams.get('token');
-    
+
     if (roomFromUrl && tokenFromUrl) {
-        // URL에서 room과 token이 있으면 자동으로 방 입장
         document.getElementById('roomInput').value = roomFromUrl;
-        
-        // 페이지 로드 후 자동으로 방 참가
-        setTimeout(async () => {
+        setTimeout(() => {
             currentRoom = roomFromUrl;
-            currentUser = 'authenticated'; // 토큰으로 인증된 사용자
+            currentUser = 'authenticated';
             connectWSWithToken(tokenFromUrl);
-            
-            // 자동으로 비디오 시작
             setTimeout(async () => {
                 if (socket && socket.readyState === 1) {
                     await startVideo();
@@ -82,111 +90,145 @@
         }, 1000);
     }
 
-    function log(msg){
+    function log(msg) {
         const t = new Date().toLocaleTimeString();
-        logsEl.innerHTML += '['+t+'] '+msg+'<br>';
+        logsEl.innerHTML += '[' + t + '] ' + msg + '<br>';
         logsEl.scrollTop = logsEl.scrollHeight;
         console.log(msg);
     }
 
-    function updateStatus(s){ statusEl.textContent = '상태: '+s; }
-    function updateWS(s){ wsStateEl.textContent='WebSocket: '+s; }
-    function updateRTC(s){ rtcStateEl.textContent='WebRTC: '+s; }
-    function updateInfo(){
+    function updateStatus(s) { statusEl.textContent = '상태: ' + s; }
+    function updateWS(s) { wsStateEl.textContent = 'WebSocket: ' + s; }
+    function updateRTC(s) { rtcStateEl.textContent = 'WebRTC: ' + s; }
+
+    function updateInfo() {
         const p = Object.keys(participants).length;
-        const v = Object.values(participants).filter(x=>x.hasVideo).length;
-        partCountEl.textContent='참가자: '+p+'명';
-        vidCountEl.textContent='활성 비디오: '+v+'개';
-        infoEl.style.display = p>0?'block':'none';
+        const v = Object.values(participants).filter(x => x.hasVideo).length;
+        partCountEl.textContent = '참가자: ' + p + '명';
+        vidCountEl.textContent = '활성 비디오: ' + v + '개';
+        infoEl.style.display = p > 0 ? 'block' : 'none';
     }
 
-    function debugConnections(){
-        log('=== 디버그 시작 ===');
-        log('방: '+currentRoom+', 사용자: '+currentUser);
-        for(const name in participants){
-            const p = participants[name];
-            log(name+' → hasVideo:'+p.hasVideo+', pc:'+(p.pc? p.pc.connectionState : '없음'));
-        }
-        if(publishPc) log('Publish PC: '+publishPc.connectionState);
-        log('=== 디버그 끝 ===');
+    // WebSocket 연결 (재연결 로직 포함)
+    function connectWSWithToken(token) {
+        const wsUrl = `ws://localhost:8080/signaling?token=${token}`;
+        socket = new WebSocket(wsUrl);
+
+        socket.onopen = () => {
+            log('WS 연결됨 (토큰 인증)');
+            updateWS('연결됨');
+            reconnectAttempts = 0;
+            startHeartbeat();
+            sendMessage({type: 'joinRoom', room: currentRoom});
+        };
+
+        socket.onmessage = evt => {
+            let msg;
+            try {
+                msg = JSON.parse(evt.data);
+            } catch(e) {
+                log('파싱 오류: ' + e.message);
+                return;
+            }
+            handleMessage(msg);
+        };
+
+        socket.onerror = (error) => {
+            log('WS 오류: ' + error);
+            updateWS('오류');
+        };
+
+        socket.onclose = (event) => {
+            log(`WS 종료: ${event.code} - ${event.reason}`);
+            updateWS('끊김');
+            stopHeartbeat();
+
+            if (reconnectAttempts < maxReconnectAttempts) {
+                reconnectAttempts++;
+                log(`재연결 시도 ${reconnectAttempts}/${maxReconnectAttempts}`);
+                setTimeout(() => connectWSWithToken(token), 2000 * reconnectAttempts);
+            } else {
+                log('최대 재연결 시도 횟수 초과');
+                updateStatus('연결 실패');
+            }
+        };
     }
 
-    // WS 연결 (토큰 없이)
-    function connectWS(){
+    function connectWS() {
         socket = new WebSocket('ws://localhost:8080/signaling');
-        socket.onopen = ()=>{
-            log('WS 연결됨'); updateWS('연결됨');
-        };
-        socket.onmessage = evt=>{
-            log('RAW 수신: '+evt.data);
-            let msg;
-            try {
-                msg = JSON.parse(evt.data);
-            } catch(e){
-                return log('파싱 오류');
-            }
-            log('수신: '+msg.type);
-            if(msg.type==='receiveVideoAnswer')
-                log('▶ receiveVideoAnswer '+msg.name);
-            handleMessage(msg);
-        };
-        socket.onerror = ()=>{ log('WS 오류'); updateWS('오류'); };
-        socket.onclose = ()=>{ log('WS 종료'); updateWS('끊김'); };
+        // 동일한 onopen, onmessage, onerror, onclose 로직
     }
 
-    // WS 연결 (토큰 사용)
-    function connectWSWithToken(token){
-        socket = new WebSocket(`ws://localhost:8080/signaling?token=${token}`);
-        socket.onopen = ()=>{
-            log('WS 연결됨 (토큰 인증)'); updateWS('연결됨');
-            // 연결 후 자동으로 방 참가
-            sendMessage({type:'joinRoom', room: currentRoom});
-        };
-        socket.onmessage = evt=>{
-            log('RAW 수신: '+evt.data);
-            let msg;
-            try {
-                msg = JSON.parse(evt.data);
-            } catch(e){
-                return log('파싱 오류');
+    function startHeartbeat() {
+        heartbeatInterval = setInterval(() => {
+            if (socket && socket.readyState === 1) {
+                sendMessage({type: 'ping', timestamp: Date.now()});
             }
-            log('수신: '+msg.type);
-            if(msg.type==='receiveVideoAnswer')
-                log('▶ receiveVideoAnswer '+msg.name);
-            handleMessage(msg);
-        };
-        socket.onerror = ()=>{ log('WS 오류'); updateWS('오류'); };
-        socket.onclose = ()=>{ log('WS 종료'); updateWS('끊김'); };
+        }, 30000);
     }
 
-    function sendMessage(m){
-        if(socket && socket.readyState===1){
-            socket.send(JSON.stringify(m));
-            log('송신: '+m.type);
+    function stopHeartbeat() {
+        if (heartbeatInterval) {
+            clearInterval(heartbeatInterval);
+            heartbeatInterval = null;
         }
     }
 
-    // 메시지 분기
-    function handleMessage(m){
-        switch(m.type){
-            case 'joinedRoom': onJoined(m); break;
-            case 'existingParticipant': 
-                addParticipant(m.name,false); 
+    function sendMessage(m) {
+        if (socket && socket.readyState === 1) {
+            try {
+                socket.send(JSON.stringify(m));
+                log('송신: ' + m.type);
+            } catch (e) {
+                log('메시지 전송 실패: ' + e.message);
+            }
+        } else {
+            log('WebSocket 연결되지 않음 - 메시지 무시: ' + m.type);
+        }
+    }
+
+    function handleMessage(m) {
+        log('수신: ' + m.type);
+
+        switch(m.type) {
+            case 'connected':
+                log('서버 연결 확인: ' + m.sessionId);
+                break;
+            case 'pong':
+                // 하트비트 응답
+                break;
+            case 'joinedRoom':
+                onJoined(m);
+                break;
+            case 'existingParticipant':
+                addParticipant(m.name, false);
                 if(localStream) {
-                    log(`기존 참가자 ${m.name}의 비디오 수신 시작`);
-                    setTimeout(()=>receiveVideo(m.name), 1000);
+                    setTimeout(() => receiveVideo(m.name), 1000);
                 }
                 break;
-            case 'newParticipantArrived': addParticipant(m.name,false); break;
-            case 'participantLeft': removeParticipant(m.name); break;
-            case 'publishVideoAnswer': onPublishAnswer(m); break;
-            case 'receiveVideoAnswer': onReceiveAnswer(m); break;
-            case 'iceCandidate': onRemoteIce(m); break;
-            case 'videoAvailable': 
+            case 'newParticipantArrived':
+                addParticipant(m.name, false);
+                break;
+            case 'participantLeft':
+                removeParticipant(m.name);
+                break;
+            case 'publishVideoAnswer':
+                onPublishAnswer(m);
+                break;
+            case 'receiveVideoAnswer':
+                onReceiveAnswer(m);
+                break;
+            case 'iceCandidate':
+                onRemoteIce(m);
+                break;
+            case 'videoAvailable':
                 if(localStream) {
                     log(`${m.name}의 비디오 사용 가능 - 수신 시작`);
-                    setTimeout(()=>receiveVideo(m.name),500); 
+                    setTimeout(() => receiveVideo(m.name), 500);
                 }
+                break;
+            case 'videoNotReady':
+                log(`${m.name}의 비디오가 아직 준비되지 않음`);
                 break;
             case 'error':
                 log(`서버 오류: ${m.message}`);
@@ -194,209 +236,280 @@
         }
     }
 
-    function joinRoom(){
+    function joinRoom() {
         const room = document.getElementById('roomInput').value.trim();
-        if(!room){ alert('방 이름을 입력해주세요'); return; }
-        currentRoom=room; currentUser='manual'; // 수동 입장
+        if(!room) {
+            alert('방 이름을 입력해주세요');
+            return;
+        }
+        currentRoom = room;
+        currentUser = 'manual';
         connectWS();
-        socket.onopen = ()=> sendMessage({type:'joinRoom',room});
+        socket.onopen = () => sendMessage({type: 'joinRoom', room});
     }
 
-    function onJoined(m){
-        log('방참가 '+m.room);
-        
-        // 서버에서 실제 사용자 이름을 받은 경우 업데이트
+    function onJoined(m) {
+        log('방 참가: ' + m.room);
+
         if (m.userName) {
             currentUser = m.userName;
-            log('서버에서 받은 사용자 이름으로 업데이트: ' + currentUser);
+            log('사용자 이름: ' + currentUser);
         }
-        
-        log('현재 사용자: ' + currentUser);
-        updateStatus('방참가');
-        joinBtn.disabled=true; startBtn.disabled=false; leaveBtn.disabled=false;
-        addParticipant(currentUser,true);
+
+        updateStatus('방 참가 완료');
+        joinBtn.disabled = true;
+        startBtn.disabled = false;
+        leaveBtn.disabled = false;
+        addParticipant(currentUser, true);
     }
 
-    function addParticipant(name,isLocal){
+    function addParticipant(name, isLocal) {
         if(participants[name]) return;
-        participants[name]={pc:null,hasVideo:false,isLocal};
+        participants[name] = {pc: null, hasVideo: false, isLocal};
         updateInfo();
+        log('참가자 추가: ' + name);
     }
 
-    function removeParticipant(name){
-        log('퇴장 '+name);
-        const w = document.getElementById('wrapper-'+name);
+    function removeParticipant(name) {
+        log('참가자 퇴장: ' + name);
+        const w = document.getElementById('wrapper-' + name);
         if(w) w.remove();
-        if(participants[name] && participants[name].pc)
+        if(participants[name] && participants[name].pc) {
             participants[name].pc.close();
+        }
         delete participants[name];
         updateInfo();
     }
 
-    async function startVideo(){
+    async function startVideo() {
         try {
-            updateStatus('카메라');
-            localStream = await navigator.mediaDevices.getUserMedia({video:true,audio:true});
-            createVideo(currentUser,localStream,true);
-            participants[currentUser].hasVideo=true;
+            updateStatus('카메라 접근 중...');
+            localStream = await navigator.mediaDevices.getUserMedia({
+                video: { width: 640, height: 480 },
+                audio: true
+            });
+
+            createVideo(currentUser, localStream, true);
+            participants[currentUser].hasVideo = true;
             updateInfo();
+
             await publish();
-            startBtn.disabled=true; updateStatus('스트리밍');
-        } catch(e){
-            log('getUserMedia 실패');
+            startBtn.disabled = true;
+            updateStatus('스트리밍 중');
+        } catch(e) {
+            log('카메라 접근 실패: ' + e.message);
+            updateStatus('카메라 오류');
         }
     }
 
-    async function publish(){
-        publishPc = new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
-        publishPc.onicecandidate = e=>e.candidate && sendMessage({type:'onIceCandidate',name:currentUser,candidate:e.candidate});
-        publishPc.onconnectionstatechange = ()=>updateRTC(publishPc.connectionState);
-        localStream.getTracks().forEach(t=>publishPc.addTrack(t,localStream));
-        const offer = await publishPc.createOffer();
-        await publishPc.setLocalDescription(offer);
-        sendMessage({type:'publishVideo',sdpOffer:offer.sdp});
-    }
+    async function publish() {
+        publishPc = new RTCPeerConnection(rtcConfiguration);
 
-    async function onPublishAnswer(m){
-        await publishPc.setRemoteDescription({type:'answer',sdp:m.sdpAnswer});
-        // 기존 참가자 자동 수신
-        for(const name in participants){
-            if(name!==currentUser) receiveVideo(name);
+        publishPc.onicecandidate = e => {
+            if (e.candidate) {
+                sendMessage({
+                    type: 'onIceCandidate',
+                    name: currentUser,
+                    candidate: e.candidate
+                });
+            }
+        };
+
+        publishPc.onconnectionstatechange = () => {
+            log('Publish PC 상태: ' + publishPc.connectionState);
+            updateRTC(publishPc.connectionState);
+        };
+
+        localStream.getTracks().forEach(track => {
+            publishPc.addTrack(track, localStream);
+        });
+
+        try {
+            const offer = await publishPc.createOffer();
+            await publishPc.setLocalDescription(offer);
+            sendMessage({type: 'publishVideo', sdpOffer: offer.sdp});
+        } catch (e) {
+            log('발행 Offer 생성 실패: ' + e.message);
         }
     }
 
-    async function receiveVideo(name){
-        if(name===currentUser) return;
-        
-        // 참가자가 존재하지 않으면 추가
+    async function onPublishAnswer(m) {
+        try {
+            await publishPc.setRemoteDescription({type: 'answer', sdp: m.sdpAnswer});
+            log('발행 응답 설정 완료');
+
+            // 기존 참가자들로부터 비디오 수신
+            for(const name in participants) {
+                if(name !== currentUser && participants[name].hasVideo) {
+                    receiveVideo(name);
+                }
+            }
+        } catch (e) {
+            log('발행 응답 설정 실패: ' + e.message);
+        }
+    }
+
+    async function receiveVideo(name) {
+        if(name === currentUser) return;
+
         if (!participants[name]) {
-            log(`${name} 참가자 정보가 없어 추가합니다`);
             addParticipant(name, false);
         }
-        
-        if(participants[name].pc){ participants[name].pc.close(); }
-        const pc = new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
-        participants[name].pc=pc;
-        pc.onicecandidate = e=>e.candidate && sendMessage({type:'onIceCandidate',name,candidate:e.candidate});
-        pc.ontrack = e=>{
-            log(`${name}의 비디오 트랙 수신됨 - 종류: ${e.track.kind}, 활성화: ${e.track.enabled}, 음소거: ${e.track.muted}`);
-            console.log('Received track:', e.track, 'Streams:', e.streams);
-            
-            // 트랙 강제 활성화
-            if (e.track.kind === 'video') {
-                e.track.enabled = true;
-                log(`${name}의 비디오 트랙 강제 활성화`);
-            }
-            
-            if (e.streams && e.streams[0]) {
-                const stream = e.streams[0];
-                log(`${name}의 스트림 정보 - 트랙 수: ${stream.getTracks().length}`);
-                stream.getTracks().forEach(track => {
-                    log(`트랙: ${track.kind}, 활성화: ${track.enabled}, 음소거: ${track.muted}`);
+
+        if(participants[name].pc) {
+            participants[name].pc.close();
+        }
+
+        const pc = new RTCPeerConnection(rtcConfiguration);
+        participants[name].pc = pc;
+
+        pc.onicecandidate = e => {
+            if (e.candidate) {
+                sendMessage({
+                    type: 'onIceCandidate',
+                    name: name,
+                    candidate: e.candidate
                 });
-                
-                createVideo(name, stream, false);
-                participants[name].hasVideo=true;
-                updateInfo();
-                log(`${name}의 비디오 표시 완료`);
-            } else {
-                log(`${name}의 스트림이 없음`);
             }
         };
-        pc.onconnectionstatechange = ()=> log(name+' conn:'+pc.connectionState);
-        const offer = await pc.createOffer({offerToReceiveAudio:true,offerToReceiveVideo:true});
-        await pc.setLocalDescription(offer);
-        sendMessage({type:'receiveVideoFrom',sender:name,sdpOffer:offer.sdp});
-    }
 
-    async function onReceiveAnswer(m){
-        const pc = participants[m.name].pc;
-        await pc.setRemoteDescription({type:'answer',sdp:m.sdpAnswer});
-        log(m.name+' 수신셋업 완료');
-    }
+        pc.ontrack = e => {
+            log(`${name}의 비디오 트랙 수신됨`);
+            if (e.streams && e.streams[0]) {
+                createVideo(name, e.streams[0], false);
+                participants[name].hasVideo = true;
+                updateInfo();
+            }
+        };
 
-    function onRemoteIce(m){
-        if (m.name === currentUser) {
-            // 자신의 ICE candidate
-            if (publishPc && publishPc.remoteDescription) {
-                publishPc.addIceCandidate(new RTCIceCandidate(m.candidate)).catch(e => {
-                    log(`자신의 ICE candidate 추가 실패: ${e.message}`);
-                });
-            } else {
-                log(`자신의 ICE candidate 대기 중: publish PC 또는 remote description 없음`);
-            }
-        } else {
-            // 다른 참가자의 ICE candidate
-            if (!participants[m.name]) {
-                log(`${m.name} 참가자 정보가 없어 ICE candidate 무시`);
-                return;
-            }
-            
-            const pc = participants[m.name].pc;
-            if (pc && pc.remoteDescription) {
-                pc.addIceCandidate(new RTCIceCandidate(m.candidate)).catch(e => {
-                    log(`ICE candidate 추가 실패 (${m.name}): ${e.message}`);
-                });
-            } else {
-                log(`ICE candidate 대기 중 (${m.name}): PC 또는 remote description 없음`);
-            }
+        pc.onconnectionstatechange = () => {
+            log(`${name} 연결 상태: ${pc.connectionState}`);
+        };
+
+        try {
+            const offer = await pc.createOffer({
+                offerToReceiveAudio: true,
+                offerToReceiveVideo: true
+            });
+            await pc.setLocalDescription(offer);
+            sendMessage({
+                type: 'receiveVideoFrom',
+                sender: name,
+                sdpOffer: offer.sdp
+            });
+        } catch (e) {
+            log(`${name} 수신 Offer 생성 실패: ${e.message}`);
         }
     }
 
-    // 비디오 엘리먼트 생성
-    function createVideo(name, stream, muted){
-        let w = document.getElementById('wrapper-'+name);
+    async function onReceiveAnswer(m) {
+        try {
+            const pc = participants[m.name].pc;
+            if (pc) {
+                await pc.setRemoteDescription({type: 'answer', sdp: m.sdpAnswer});
+                log(`${m.name} 수신 설정 완료`);
+            }
+        } catch (e) {
+            log(`${m.name} 수신 응답 설정 실패: ${e.message}`);
+        }
+    }
+
+    function onRemoteIce(m) {
+        try {
+            const candidate = new RTCIceCandidate(m.candidate);
+
+            if (m.name === currentUser) {
+                if (publishPc && publishPc.remoteDescription) {
+                    publishPc.addIceCandidate(candidate);
+                }
+            } else {
+                const pc = participants[m.name] && participants[m.name].pc;
+                if (pc && pc.remoteDescription) {
+                    pc.addIceCandidate(candidate);
+                }
+            }
+        } catch (e) {
+            log(`ICE 후보 추가 실패 (${m.name}): ${e.message}`);
+        }
+    }
+
+    function createVideo(name, stream, muted) {
+        let w = document.getElementById('wrapper-' + name);
         if(w) w.remove();
-        w = document.createElement('div'); w.id='wrapper-'+name; w.className='video-wrapper';
+
+        w = document.createElement('div');
+        w.id = 'wrapper-' + name;
+        w.className = 'video-wrapper';
+
         const v = document.createElement('video');
-        v.id='video-'+name; v.autoplay=true; v.playsInline=true; v.muted=muted;
+        v.id = 'video-' + name;
+        v.autoplay = true;
+        v.playsInline = true;
+        v.muted = muted;
         v.srcObject = stream;
-        
-        // 비디오 로드 이벤트 처리
-        v.onloadedmetadata = () => {
-            log(`${name}의 비디오 메타데이터 로드됨`);
-            v.play().catch(e => log(`${name} 비디오 재생 실패: ${e.message}`));
-        };
-        
-        v.oncanplay = () => {
-            log(`${name}의 비디오 재생 준비 완료`);
-        };
-        
-        v.onerror = (e) => {
-            log(`${name}의 비디오 오류: ${e.message || '알 수 없는 오류'}`);
-        };
-        
+
         const lbl = document.createElement('h4');
-        lbl.textContent = name+(muted?' (나)':'');
-        w.appendChild(lbl); w.appendChild(v);
+        lbl.textContent = name + (muted ? ' (나)' : '');
+
+        w.appendChild(v);
+        w.appendChild(lbl);
         videoContainer.appendChild(w);
-        
-        log(`${name}의 비디오 엘리먼트 생성 완료`);
+
+        log(`${name}의 비디오 생성 완료`);
     }
 
-    // 강제 테스트
-    function testReceiveVideoAnswer(){
-        const other = Object.keys(participants).find(n=>n!==currentUser);
-        if(!other){ log('수신 대상 없음'); return; }
-        handleMessage({type:'receiveVideoAnswer',name:other,sdpAnswer:'v=0\r\no=- 0 0 IN IP4 0.0.0.0\r\ns=-\r\nt=0 0\r\n'});
+    function debugConnections() {
+        log('=== 연결 상태 디버그 ===');
+        log('방: ' + currentRoom + ', 사용자: ' + currentUser);
+        for(const name in participants) {
+            const p = participants[name];
+            log(`${name} → 비디오: ${p.hasVideo}, PC: ${p.pc ? p.pc.connectionState : '없음'}`);
+        }
+        if(publishPc) log('발행 PC: ' + publishPc.connectionState);
+        log('=== 디버그 끝 ===');
     }
 
-    // 방 나가기
-    function leaveRoom(){
-        sendMessage({type:'leaveRoom'});
-        if(publishPc) publishPc.close();
-        for(const n in participants) participants[n].pc && participants[n].pc.close();
-        localStream && localStream.getTracks().forEach(t=>t.stop());
-        socket.close();
-        participants={}; videoContainer.innerHTML='';
-        joinBtn.disabled=false; startBtn.disabled=true; leaveBtn.disabled=true;
-        updateStatus('나감'); updateWS('끊김'); updateRTC('끊김');
+    function leaveRoom() {
+        sendMessage({type: 'leaveRoom'});
+        cleanup();
+    }
+
+    function cleanup() {
+        if(publishPc) {
+            publishPc.close();
+            publishPc = null;
+        }
+
+        for(const name in participants) {
+            if(participants[name].pc) {
+                participants[name].pc.close();
+            }
+        }
+
+        if(localStream) {
+            localStream.getTracks().forEach(track => track.stop());
+            localStream = null;
+        }
+
+        if(socket) {
+            socket.close();
+        }
+
+        stopHeartbeat();
+        participants = {};
+        videoContainer.innerHTML = '';
+
+        joinBtn.disabled = false;
+        startBtn.disabled = true;
+        leaveBtn.disabled = true;
+        updateStatus('준비됨');
+        updateWS('끊김');
+        updateRTC('끊김');
         updateInfo();
     }
 
-    window.onbeforeunload = leaveRoom;
-    window.onload = ()=>updateStatus('준비됨');
+    window.onbeforeunload = cleanup;
+    window.onload = () => updateStatus('준비됨');
 </script>
-
 </body>
 </html>

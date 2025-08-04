@@ -13,9 +13,9 @@ services:
       - SPRING_DATASOURCE_PASSWORD=vimspass
       - SPRING_DATA_REDIS_HOST=redis
       - KURENTO_WS_URI=ws://kurento:8888/kurento
-      # STUN/TURN 정보 (Spring에서도 쓰고 싶으면 여기 넣어도 됨)
-      - WEBRTC_STUN_URLS=stun:coturn:3478
-      - WEBRTC_TURN_URLS=turn:coturn:3478
+      # ✅ STUN/TURN 서버 설정 수정
+      - WEBRTC_STUN_URLS=stun:stun.l.google.com:19302,stun:i13a502.p.ssafy.io:3478
+      - WEBRTC_TURN_URLS=turn:i13a502.p.ssafy.io:3478?transport=udp,turn:i13a502.p.ssafy.io:3478?transport=tcp
       - WEBRTC_TURN_USERNAME=testuser
       - WEBRTC_TURN_CREDENTIAL=testpass
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
@@ -54,48 +54,51 @@ services:
     networks:
       - vims-network
 
-  # Redis for session management and caching
+  # Redis
   redis:
     image: redis:latest
     ports:
       - "6379:6379"
     volumes:
       - redis_data:/data
-    environment:
-      - REDIS_ARGS=--save 60 1000
     networks:
       - vims-network
 
-  # Coturn Server (STUN/TURN)
+  # ✅ Coturn Server 설정 - 설정파일 사용
   coturn:
     image: coturn/coturn:latest
     container_name: coturn-server
-    command: >
-      turnserver
-      --user=testuser:testpass
-      --realm=localhost
-      --fingerprint
-      --verbose
+    volumes:
+      - ./coturn/turnserver.conf:/etc/turnserver.conf:ro
     ports:
       - "3478:3478/tcp"
       - "3478:3478/udp"
-      - "5349:5349/tcp"
+      - "5349:5349/tcp"  # TLS 포트 추가
       - "5349:5349/udp"
-      - "49152-49200:49152-49200/udp"
+      - "49152-49252:49152-49252/udp"
     networks:
       - vims-network
 
-  # Kurento Media Server
+  # ✅ Kurento Media Server 설정 개선
   kurento:
     image: kurento/kurento-media-server:latest
     ports:
       - "8888:8888"
+      - "40000-40100:40000-40100/udp"  # ✅ 적정 포트 범위 (100개)
     environment:
-      - KMS_STUN_IP=coturn        # coturn 컨테이너 참조
-      - KMS_STUN_PORT=3478
-      - KMS_TURN_URL=turn:testuser:testpass@coturn:3478?transport=udp
+      - KMS_STUN_IP=stun.l.google.com
+      - KMS_STUN_PORT=19302
+      # ✅ TURN URL 형식 수정 (Kurento 로그에서 본 올바른 형식)
+      - KMS_TURN_URL=testuser:testpass@i13a502.p.ssafy.io:3478?transport=udp
+      # ✅ 핵심! 공인 IP 강제 설정
+      - KMS_EXTERNAL_ADDRESS=i13a502.p.ssafy.io
+      - KMS_EXTERNAL_IPV4=i13a502.p.ssafy.io
+      # ✅ 네트워크 인터페이스 설정
+      - KMS_NETWORK_INTERFACES=eth0
     volumes:
       - kurento_logs:/var/log/kurento-media-server
+      # ✅ Kurento 설정 파일 마운트 (선택사항)
+      - ./kurento/kurento.conf.json:/etc/kurento/kurento.conf.json:ro
     depends_on:
       - coturn
     networks:

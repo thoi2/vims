@@ -3,20 +3,19 @@ package com.vims.webrtc.domain;
 import org.kurento.client.WebRtcEndpoint;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
+import java.io.Closeable;
+import java.io.IOException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
-public class UserSession {
+public class UserSession implements Closeable {
     private final String sessionId;
     private final String userName;
     private final WebSocketSession webSocketSession;
     private String roomCode;
-    private Long userId; // JWT 인증으로 얻은 userId 추가
-    
-    // 송신용 (클라이언트 → 서버)
+    private Long userId;
+
     private WebRtcEndpoint outgoingMedia;
-    
-    // 수신용 (서버 → 클라이언트, 다른 참가자별)
     private final ConcurrentMap<String, WebRtcEndpoint> incomingMedia = new ConcurrentHashMap<>();
 
     public UserSession(String sessionId, String userName, WebSocketSession session) {
@@ -25,12 +24,26 @@ public class UserSession {
         this.webSocketSession = session;
     }
 
-    public void sendMessage(TextMessage message) throws Exception {
-        synchronized (webSocketSession) {
-            if (webSocketSession.isOpen()) {
-                webSocketSession.sendMessage(message);
+    public synchronized void sendMessage(TextMessage message) throws Exception {
+        if (webSocketSession != null && webSocketSession.isOpen()) {
+            webSocketSession.sendMessage(message);
+        }
+    }
+
+    @Override
+    public void close() throws IOException {
+        // WebRTC endpoints 정리
+        if (outgoingMedia != null) {
+            outgoingMedia.release();
+            outgoingMedia = null;
+        }
+
+        for (WebRtcEndpoint endpoint : incomingMedia.values()) {
+            if (endpoint != null) {
+                endpoint.release();
             }
         }
+        incomingMedia.clear();
     }
 
     // Getters and Setters
@@ -44,4 +57,17 @@ public class UserSession {
     public WebRtcEndpoint getOutgoingMedia() { return outgoingMedia; }
     public void setOutgoingMedia(WebRtcEndpoint outgoingMedia) { this.outgoingMedia = outgoingMedia; }
     public ConcurrentMap<String, WebRtcEndpoint> getIncomingMedia() { return incomingMedia; }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (obj == null || getClass() != obj.getClass()) return false;
+        UserSession that = (UserSession) obj;
+        return sessionId.equals(that.sessionId);
+    }
+
+    @Override
+    public int hashCode() {
+        return sessionId.hashCode();
+    }
 }

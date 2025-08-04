@@ -1,0 +1,22 @@
+{
+  "mediaServer": {
+    "net": {
+      "websocket": {
+        "port": 8888,
+        "path": "kurento",
+        "threads": 10
+      }
+    }
+  },
+  "modules": {
+    "kurento": {
+      "WebRtcEndpoint": {
+        "stunServerAddress": "stun.l.google.com",
+        "stunServerPort": 19302,
+        "turnURL": "testuser:testpass@i13a502.p.ssafy.io:3478?transport=udp",
+        "externalAddress": "i13a502.p.ssafy.io",
+        "networkInterfaces": "eth0"
+      }
+    }
+  }
+}
