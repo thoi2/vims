@@ -4,6 +4,7 @@ import com.vims.user.config.JwtTokenProvider;
 import com.vims.user.dto.*;
 import com.vims.user.service.UserService;
 import com.vims.user.service.EmailService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -78,6 +79,8 @@ public class AuthController {
             return ResponseEntity.ok()
                     .header("Set-Cookie", accessTokenCookie.toString())
                     .header("Set-Cookie", refreshTokenCookie.toString())
+                    .header("Authorization", "Bearer " + accessToken)   // accessToken을 Authorization 헤더로 추가
+                    .header("X-Refresh-Token", refreshToken)
                     .body(response);
 
         } catch (IllegalArgumentException | UsernameNotFoundException e) {
@@ -105,6 +108,32 @@ public class AuthController {
         }
     }
 
+    //로그아웃
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(HttpServletResponse response) {
 
+        // 쿠키 만료시켜 제거 (로그인 때와 동일한 쿠키명과 경로, SameSite 설정)
+        ResponseCookie deleteAccessTokenCookie = ResponseCookie.from("accessToken", "")
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .maxAge(0) // 즉시 만료
+                .sameSite("None")
+                .build();
+
+        ResponseCookie deleteRefreshTokenCookie = ResponseCookie.from("refreshToken", "")
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .maxAge(0)
+                .sameSite("None")
+                .build();
+
+        // 응답 헤더에 쿠키 삭제용 Set-Cookie 헤더 설정
+        response.addHeader("Set-Cookie", deleteAccessTokenCookie.toString());
+        response.addHeader("Set-Cookie", deleteRefreshTokenCookie.toString());
+
+        return ResponseEntity.noContent().build();
+    }
 
 }
