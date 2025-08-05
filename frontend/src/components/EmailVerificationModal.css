@@ -1,0 +1,193 @@
+/* Modal Styles */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(5px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.verification-modal {
+  background: #061E5D;
+  border-radius: 15px;
+  padding: 0;
+  width: 450px;
+  max-width: 90vw;
+  color: white;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  position: relative;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 25px 30px 20px;
+  position: relative;
+}
+
+.modal-title {
+  font-family: 'Oleo Script', cursive;
+  font-size: 2.8rem;
+  color: #e0e0e0;
+  margin: 0;
+  font-weight: 400;
+  justify-items: center;
+}
+
+.modal-close-btn {
+  position: absolute;
+  top: 25px;
+  right: 30px;
+  background: none;
+  border: none;
+  color: #ccc;
+  font-size: 28px;
+  cursor: pointer;
+  padding: 0;
+  width: 35px;
+  height: 35px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: all 0.3s ease;
+}
+
+.modal-close-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+}
+
+.modal-content {
+  padding: 0 30px 30px;
+}
+
+.verification-messages {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.verification-messages p {
+  margin: 8px 0;
+  color: #ffffff;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.email-display {
+  text-align: center;
+  color: #e0e0e0;
+  font-weight: 500;
+  font-size: 16px;
+  margin-bottom: 30px;
+  padding: 15px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.verification-code-inputs {
+  display: flex !important;
+  gap: 8px !important;
+  justify-content: center !important;
+  margin: 25px 0 !important;
+}
+
+.verification-input {
+  width: 31px !important;
+  height: 31px !important;
+  text-align: center !important;
+  font-size: 25px !important;
+  font-weight: bold !important;
+  border: 2px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 8px !important;
+  background-color: rgba(255, 255, 255, 0.05) !important;
+  color: white !important;
+  transition: all 0.3s ease !important;
+  aspect-ratio: 1 !important;
+}
+
+.verification-input:focus {
+  border-color: #7a44ff;
+  background-color: rgba(122, 68, 255, 0.1);
+  outline: none;
+}
+
+.verification-input.filled {
+  border-color: #7a44ff;
+  background-color: rgba(122, 68, 255, 0.1);
+}
+
+.modal-confirm-btn {
+  width: 100%;
+  padding: 16px;
+  background: #583ED2;
+  border: none;
+  border-radius: 10px;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 20px;
+  transition: all 0.3s ease;
+}
+
+.modal-confirm-btn:hover:not(:disabled) {
+  background: #4a35b8;
+  transform: translateY(-1px);
+}
+
+.modal-confirm-btn:disabled {
+  background: linear-gradient(145deg, #666, #555);
+  cursor: not-allowed;
+  transform: none;
+}
+
+.modal-resend-btn {
+  width: 100%;
+  background: none;
+  border: none;
+  color: #7a44ff;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 12px;
+  transition: color 0.3s ease;
+  text-decoration: none;
+}
+
+.modal-resend-btn:hover:not(:disabled) {
+  color: #682ee3;
+}
+
+.modal-resend-btn:disabled {
+  color: #666;
+  cursor: not-allowed;
+}
+
+/* 다른 계정으로 로그인 버튼 */
+.other-account-login {
+  position: absolute;
+  bottom: -40px;
+  right: 0;
+  background: none;
+  border: none;
+  color: #b0b0b0;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0;
+  transition: color 0.3s ease;
+  text-decoration: none;
+  font-weight: normal;
+}
+
+.other-account-login:hover {
+  color: #e0e0e0;
+  text-decoration: underline;
+} 
