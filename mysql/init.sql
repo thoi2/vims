@@ -80,7 +80,6 @@ CREATE TABLE IF NOT EXISTS messages (
 
     FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE,
     FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (receiver_id) REFERENCES users(id) ON DELETE CASCADE,
 
     INDEX idx_room_messages (room_id, created_at)
 );

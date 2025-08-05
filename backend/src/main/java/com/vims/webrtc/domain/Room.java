@@ -27,49 +27,71 @@ public class Room implements Closeable {
         this.pipeline = pipeline;
         log.info("방 {} 생성", name);
     }
+    public synchronized void join(UserSession newcomer) throws Exception {
+        String userName = newcomer.getUserName();
 
-    public synchronized void join(UserSession newParticipant) throws Exception {
-        String userName = newParticipant.getUserName();
-
-        // 중복 참가 방지
+        /* ① 이미 같은 이름이 있으면 과감히 '강제 제거' */
         if (participants.containsKey(userName)) {
-            log.warn("이미 참가한 사용자: {}", userName);
-            return;
+            UserSession old = participants.remove(userName);
+            log.warn("중복 세션 감지 → 이전 세션 정리: {}", userName);
+
+            try { old.close(); }                   // WebRtcEndpoint·파이프라인 해제
+            catch (Exception ignored) {}
+            try { old.getWebSocketSession().close(); }
+            catch (Exception ignored) {}
         }
 
-        participants.put(userName, newParticipant);
-        log.info("사용자 {}가 방 {}에 참가 (총 {}명)", userName, name, participants.size());
+        /* ② 새 세션을 등록 */
+        participants.put(userName, newcomer);
+        log.info("사용자 {} 방 {} 참가 (총 {}명)", userName, name, participants.size());
 
-        // 기존 참가자들에게 새 참가자 알림
-        JsonObject newParticipantMessage = new JsonObject();
-        newParticipantMessage.addProperty("type", "newParticipantArrived");
-        newParticipantMessage.addProperty("name", userName);
+        /* ③ 기존 참가자들에게 새 참가자 알림 */
+        JsonObject arrived = new JsonObject();
+        arrived.addProperty("type", "newParticipantArrived");
+        arrived.addProperty("name", userName);
 
-        for (UserSession participant : participants.values()) {
-            if (!participant.getUserName().equals(userName)) {
+        for (UserSession p : participants.values()) {
+            if (!p.getUserName().equals(userName)) {
                 try {
-                    participant.sendMessage(new TextMessage(gson.toJson(newParticipantMessage)));
+                    p.sendMessage(new TextMessage(gson.toJson(arrived)));
                 } catch (Exception e) {
                     log.error("새 참가자 알림 전송 실패: {}", e.getMessage());
                 }
             }
         }
 
-        // 새 참가자에게 기존 참가자 목록 전송
-        for (UserSession participant : participants.values()) {
-            if (!participant.getUserName().equals(userName)) {
-                JsonObject existingParticipantMessage = new JsonObject();
-                existingParticipantMessage.addProperty("type", "existingParticipant");
-                existingParticipantMessage.addProperty("name", participant.getUserName());
+        /* ④ 새 참가자에게 기존 참가자들 정보 전송 (비디오 상태 포함) */
+        for (UserSession p : participants.values()) {
+            if (!p.getUserName().equals(userName)) {
+                JsonObject existing = new JsonObject();
+                existing.addProperty("type", "existingParticipant");
+                existing.addProperty("name", p.getUserName());
+
+                // 디버깅 로그 추가
+                boolean hasOutgoingMedia = p.getOutgoingMedia() != null;
+                log.info("🔍 [JOIN] 기존 참가자 {} outgoingMedia 존재: {}", p.getUserName(), hasOutgoingMedia);
+
+                if (hasOutgoingMedia) {
+                    existing.addProperty("hasVideo", true);
+                    log.info("🔍 [JOIN] {} → {} hasVideo:true 전송", p.getUserName(), userName);
+                } else {
+                    log.info("🔍 [JOIN] {} → {} hasVideo 없음", p.getUserName(), userName);
+                }
+
+                // 전송될 JSON 내용 로그
+                log.info("🔍 [JOIN] 전송 메시지: {}", gson.toJson(existing));
 
                 try {
-                    newParticipant.sendMessage(new TextMessage(gson.toJson(existingParticipantMessage)));
+                    newcomer.sendMessage(new TextMessage(gson.toJson(existing)));
                 } catch (Exception e) {
-                    log.error("기존 참가자 알림 전송 실패: {}", e.getMessage());
+                    log.error("기존 참가자 정보 전송 실패: {}", e.getMessage());
                 }
             }
         }
+
     }
+
+
 
     public synchronized void leave(UserSession user) throws Exception {
         String userName = user.getUserName();
