@@ -1,0 +1,98 @@
+/* Delete Comment Modal Styles */
+.delete-comment-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(5px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.delete-comment-modal {
+  background: #1a1a2e;
+  border-radius: 15px;
+  padding: 25px;
+  width: 400px;
+  max-width: 90vw;
+  color: white;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  position: relative;
+}
+
+.delete-comment-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 25px;
+}
+
+.delete-comment-message {
+  color: white;
+  font-size: 16px;
+  font-weight: 500;
+  margin: 0;
+  flex: 1;
+}
+
+.delete-comment-close-btn {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: all 0.3s ease;
+  margin-left: 15px;
+}
+
+.delete-comment-close-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.delete-comment-actions {
+  display: flex;
+  gap: 15px;
+  justify-content: flex-end;
+}
+
+.delete-comment-btn {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  min-width: 80px;
+}
+
+.cancel-btn {
+  background: #4a4a6a;
+  color: white;
+}
+
+.cancel-btn:hover {
+  background: #5a5a7a;
+  transform: translateY(-1px);
+}
+
+.delete-btn {
+  background: #e74c3c;
+  color: white;
+}
+
+.delete-btn:hover {
+  background: #c0392b;
+  transform: translateY(-1px);
+} 
