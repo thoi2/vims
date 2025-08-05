@@ -5,5 +5,5 @@ import lombok.Data;
 @Data
 public class UserNameChange {
     String userName;
-    String password;
+//    String password;
 }

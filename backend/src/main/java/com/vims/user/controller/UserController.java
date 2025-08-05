@@ -71,24 +71,47 @@ public class UserController {
             @RequestBody UserNameChange request
     ) {
         Long userId = user.getId();
-        User foundUser = userService.findById(userId);
 
-        if (!userService.checkPassword(foundUser, request.getPassword())) {
-            return ResponseEntity.badRequest().body("비밀번호가 일치하지 않습니다.");
-        }
         userService.userNameChangeById(request.getUserName(), userId);
         return ResponseEntity.ok().build();
     }
 
+    // 회원 탈퇴용 이메일 확인
+    @PostMapping("/me/send-code")
+    public ResponseEntity<?> sendDeleteVerificationCode(@AuthenticationPrincipal User user) {
+        String email = user.getEmail();
+        emailService.sendVerificationCode(email);
+        return ResponseEntity.ok().build();
+    }
+    
+    //회원 탈퇴용 이메일 맞는지 확인
+    @PostMapping("/verify-code")
+    public ResponseEntity<?> verifyCode(
+            @AuthenticationPrincipal User user,
+            @RequestParam String code) {
+
+        String email = user.getEmail();
+        boolean result = emailService.verifyCode(email, code);
+        if (result) {
+            return ResponseEntity.ok().build();
+        } else {
+            return ResponseEntity.badRequest().body("인증코드가 일치하지 않습니다.");
+        }
+    }
+
     //탈퇴
     @PostMapping("/me/delete")
-    public ResponseEntity<?> deleteUser(@AuthenticationPrincipal User user, @RequestBody DeleteUserRequest request) {
-        Long userId = user.getId();
-        User foundUser = userService.findById(userId);
-        if (!userService.checkPassword(foundUser, request.getPassword())) {
-            return ResponseEntity.badRequest().body("비밀번호가 일치하지 않습니다.");
+    public ResponseEntity<?> deleteUser(
+            @AuthenticationPrincipal User user,
+            @RequestBody DeleteUserRequest request) {
+
+        String email = user.getEmail();
+        boolean verified = emailService.verifyCode(email, request.getVerificationCode());
+        if (!verified) {
+            return ResponseEntity.badRequest().body("인증코드가 일치하지 않습니다.");
         }
-        userService.deleteUserWithPasswordCheck(userId, request.getPassword());
+
+        userService.deleteUserById(user.getId());
         return ResponseEntity.ok("회원탈퇴가 완료되었습니다.");
     }
 
