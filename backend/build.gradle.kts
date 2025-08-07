@@ -67,7 +67,8 @@ dependencies {
 	testImplementation("org.springframework.boot:spring-boot-starter-test")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
-	implementation("jakarta.annotation:jakarta.annotation-api:1.3.5")
+	// Jakarta Annotations
+    implementation("jakarta.annotation:jakarta.annotation-api")
 }
 
 tasks.withType<Test> {
