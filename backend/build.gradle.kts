@@ -43,10 +43,6 @@ dependencies {
 	// WebSocket STOMP 지원
 	implementation("org.springframework:spring-messaging")
 
-	// Kurento Media Server 클라이언트
-	implementation("org.kurento:kurento-client:6.18.0")
-	implementation("org.kurento:kurento-jsonrpc-client:6.18.0")
-
 	// DB
 	runtimeOnly("com.h2database:h2")
 	implementation("mysql:mysql-connector-java:8.0.33")
