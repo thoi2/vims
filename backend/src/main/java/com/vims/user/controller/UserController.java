@@ -45,7 +45,7 @@ public class UserController {
     }
 
     //비밀번호 교체
-    @PutMapping("/me/password/change")
+    @PutMapping("/me/password/find")
     public ResponseEntity<?> passwordChange(@RequestBody PasswordChange request) {
         // 1. 비밀번호 일치 확인
         if (!request.getNewPassword().equals(request.getNewPasswordConfirm())) {
