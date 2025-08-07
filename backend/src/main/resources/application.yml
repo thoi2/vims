@@ -114,3 +114,16 @@ logging:
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
     file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# AWS S3 Configuration
+cloud:
+  aws:
+    credentials:
+      access-key: ${AWS_ACCESS_KEY:your-access-key}
+      secret-key: ${AWS_SECRET_KEY:your-secret-key}
+    s3:
+      bucket: ${AWS_BUCKET_NAME:your-bucket-name}
+    region:
+      static: ${AWS_REGION:ap-northeast-2}
+    stack:
+      auto: false
