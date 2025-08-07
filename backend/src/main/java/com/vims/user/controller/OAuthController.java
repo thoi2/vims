@@ -86,11 +86,24 @@ public class OAuthController {
             response.put("accessToken", jwt); // 프론트엔드에서 기대하는 필드명
             response.put("user", userDto); // 사용자 정보
 
-            return ResponseEntity.ok(response);
+            // 쿠키 생성 및 로그인 메서드와 동일한 옵션 적용
+            ResponseCookie accessTokenCookie = ResponseCookie.from("accessToken", jwt)
+                    .httpOnly(true)
+                    .secure(true)
+                    .path("/")
+                    .maxAge(3600)
+                    .sameSite("None")
+                    .build();
+
+            return ResponseEntity.ok()
+                    .header("Set-Cookie", accessTokenCookie.toString())
+                    .header("Authorization", "Bearer " + jwt)
+                    .body(response);
 
         } catch (Exception e) {
             log.error("구글 로그인 실패", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
+
 }
