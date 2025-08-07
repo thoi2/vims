@@ -130,3 +130,15 @@ google:
     uri: "http://localhost:5173/oauth/google/callback" # 리다이렉트 URI (백엔드 엔드포인트와 일치)
 
 
+# AWS S3 Configuration
+cloud:
+  aws:
+    credentials:
+      access-key: ${AWS_ACCESS_KEY:your-access-key}
+      secret-key: ${AWS_SECRET_KEY:your-secret-key}
+    s3:
+      bucket: ${AWS_BUCKET_NAME:your-bucket-name}
+    region:
+      static: ${AWS_REGION:ap-northeast-2}
+    stack:
+      auto: false

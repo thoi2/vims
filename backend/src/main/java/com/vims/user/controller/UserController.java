@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @Slf4j
@@ -128,6 +129,44 @@ public class UserController {
         Long userId = user.getId();
         UserDto dto = userService.getUserDtoById(userId);
         return ResponseEntity.ok(dto);
+    }
+
+    //유저 프로필 변경
+    @PostMapping("/me/profile/change")
+    public ResponseEntity<?> changeUserProfile(
+            @AuthenticationPrincipal User user,
+            @RequestParam(value = "username", required = false) String username,
+            @RequestParam(value = "file", required = false) MultipartFile file
+    ) {
+        try {
+            // 파일 검증
+            if (file != null && !file.isEmpty()) {
+                // 파일 크기 검증 (5MB)
+                if (file.getSize() > 5 * 1024 * 1024) {
+                    return ResponseEntity.badRequest().body("파일 크기는 5MB를 초과할 수 없습니다.");
+                }
+
+                // 파일 타입 검증
+                String contentType = file.getContentType();
+                if (contentType == null || !contentType.startsWith("image/")) {
+                    return ResponseEntity.badRequest().body("이미지 파일만 업로드 가능합니다.");
+                }
+            }
+
+            // 사용자명 검증
+            if (username != null && username.trim().isEmpty()) {
+                return ResponseEntity.badRequest().body("사용자명은 비어있을 수 없습니다.");
+            }
+
+            UserDto updatedUser = userService.updateProfile(user.getId(), username, file);
+            return ResponseEntity.ok(updatedUser);
+            
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (Exception e) {
+            log.error("프로필 변경 실패", e);
+            return ResponseEntity.internalServerError().body("프로필 변경에 실패했습니다.");
+        }
     }
 
 }

@@ -15,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +26,7 @@ public class UserService implements UserDetailsService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+    private final S3Service s3Service;
 
     // UserDetailsService 구현
     @Override
@@ -179,5 +181,61 @@ public class UserService implements UserDetailsService {
         userRepository.delete(user);
     }
 
+    // 프로필 이미지 업데이트
+    @Transactional
+    public UserDto updateProfileImage(Long userId, MultipartFile file) {
+        User user = findById(userId);
+        
+        // 기존 프로필 이미지가 있다면 S3에서 삭제
+        if (user.getProfileImageUrl() != null) {
+            try {
+                s3Service.deleteFile(user.getProfileImageUrl());
+            } catch (Exception e) {
+                log.warn("기존 프로필 이미지 삭제 실패: {}", e.getMessage());
+            }
+        }
+        
+        // 새 이미지 업로드 및 URL 저장
+        String imageUrl = s3Service.uploadFile(file);
+        user.updateProfileImage(imageUrl);
+        User savedUser = userRepository.save(user);
+        
+        log.info("프로필 이미지 업데이트 완료: userId={}, imageUrl={}", userId, imageUrl);
+        return convertToDto(savedUser);
+    }
+
+    // 프로필 정보 업데이트 (이미지 + 사용자명)
+    @Transactional
+    public UserDto updateProfile(Long userId, String newUsername, MultipartFile file) {
+        User user = findById(userId);
+        
+        // 사용자명 중복 확인
+        if (newUsername != null && !newUsername.equals(user.getUsername())) {
+            if (userRepository.existsByUsername(newUsername)) {
+                throw new IllegalArgumentException("이미 사용 중인 사용자명입니다");
+            }
+            user.updateUserName(newUsername);
+        }
+        
+        // 이미지 업로드 처리
+        if (file != null && !file.isEmpty()) {
+            // 기존 프로필 이미지가 있다면 S3에서 삭제
+            if (user.getProfileImageUrl() != null) {
+                try {
+                    s3Service.deleteFile(user.getProfileImageUrl());
+                } catch (Exception e) {
+                    log.warn("기존 프로필 이미지 삭제 실패: {}", e.getMessage());
+                }
+            }
+            
+            // 새 이미지 업로드 및 URL 저장
+            String imageUrl = s3Service.uploadFile(file);
+            user.updateProfileImage(imageUrl);
+        }
+        
+        User savedUser = userRepository.save(user);
+        log.info("프로필 업데이트 완료: userId={}, username={}", userId, savedUser.getUsername());
+        return convertToDto(savedUser);
+    }
 
 }
