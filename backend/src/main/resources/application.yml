@@ -1,64 +1,116 @@
 spring:
   application:
     name: vims
+  jackson:
+    time-zone: Asia/Seoul
 
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: "${GOOGLE_CLIENT_ID}"
+            client-secret: "${GOOGLE_CLIENT_SECRET}"
+            scope:
+              - email
+              - profile
+            redirect:
+              uri: "${GOOGLE_REDIRECT_URI}" # 리다이렉트 URI (백엔드 엔드포인트와 일치)
+  
   # WebSocket Configuration
   websocket:
     cors:
       allowed-origins: "*"
       allowed-methods: "GET,POST,PUT,DELETE,OPTIONS"
       allowed-headers: "*"
-
-  # Database Configuration (H2 for development)
+  
+  # Database Configuration (MySQL for production)
   datasource:
-    url: jdbc:h2:mem:testdb
-    driver-class-name: org.h2.Driver
-    username: sa
-    password: ""
-
-  h2:
-    console:
-      enabled: true
-
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://mysql:3306/vims}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${SPRING_DATASOURCE_USERNAME:vims}
+    password: ${SPRING_DATASOURCE_PASSWORD:vimspass}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  
   jpa:
-    database-platform: org.hibernate.dialect.H2Dialect
+    database-platform: org.hibernate.dialect.MySQLDialect
     hibernate:
-      ddl-auto: create-drop
-
+      ddl-auto: update
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        use_sql_comments: true
+  
   # Redis Configuration for session management
   data:
     redis:
-      host: localhost
+      host: ${SPRING_DATA_REDIS_HOST:redis}
       port: 6379
       timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: vimsA502@gmail.com
+    password: bmhi vdfp xedj mmxb
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: 86400000
+  refresh-expiration: 604800000
 
 # Server Configuration
 server:
-  port: 8080
+  port: 8081
   servlet:
     encoding:
       charset: UTF-8
       enabled: true
       force: true
 
-# Kurento Media Server Configuration
-kurento:
-  ws:
-    uri: ws://localhost:8888/kurento
+# LiveKit Configuration
+livekit:
+  api:
+    key: ${LIVEKIT_API_KEY}
+    secret: ${LIVEKIT_API_SECRET}
 
-# COTURN STUN/TURN Server Configuration
-webrtc:
-  stun:
-    urls: stun:localhost:3478
-  turn:
-    urls: turn:localhost:3478
-    username: turnuser
-    credential: turnpass
+# Actuator for health checks
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
 
 # Logging Configuration
 logging:
   level:
-    com.vims: DEBUG
-    org.kurento: DEBUG
-    org.springframework.web.socket: DEBUG
-
+    com.vims: INFO
+    org.kurento: WARN
+    org.springframework.web.socket: WARN
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql.BasicBinder: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

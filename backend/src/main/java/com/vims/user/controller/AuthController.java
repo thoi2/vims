@@ -12,10 +12,6 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.http.ResponseCookie;
-import com.vims.user.entity.User;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import com.vims.user.dto.DeleteUserRequest;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 
 @RestController
 @RequestMapping("/api/auth")

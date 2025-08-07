@@ -44,13 +44,16 @@ dependencies {
 	implementation("org.springframework:spring-messaging")
 
 	// DB
-	runtimeOnly("com.h2database:h2")
+
 	implementation("mysql:mysql-connector-java:8.0.33")
 
 	// JWT 토큰 처리
 	implementation("io.jsonwebtoken:jjwt-api:0.12.3")
 	runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.3")
 	runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.3")
+
+	// LiveKit Java SDK 추가
+    implementation("io.livekit:livekit-server:0.8.2")
 
 	// Lombok
 	compileOnly("org.projectlombok:lombok")

@@ -1,6 +1,5 @@
 package com.vims.user.controller;
 
-import com.vims.user.config.JwtTokenProvider;
 import com.vims.user.dto.DeleteUserRequest;
 import com.vims.user.dto.PasswordChange;
 import com.vims.user.dto.UserDto;
@@ -21,7 +20,6 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
 
     private final UserService userService;
-    private final JwtTokenProvider jwtTokenProvider;
     private final EmailService emailService;
 
 

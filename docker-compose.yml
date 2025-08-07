@@ -1,19 +1,23 @@
 services:
-  # Spring Boot Application
   vims-app:
     build:
       context: ./backend
       dockerfile: Dockerfile
     ports:
       - "8081:8081"
+    env_file:
+      - ${ENV_FILE:-.env.dev}
     environment:
-      - SPRING_PROFILES_ACTIVE=docker
-      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/vims
-      - SPRING_DATASOURCE_USERNAME=vims
-      - SPRING_DATASOURCE_PASSWORD=vimspass
-      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL}
+      - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME}
+      - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD}
+      - SPRING_DATA_REDIS_HOST=${SPRING_DATA_REDIS_HOST}
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - GOOGLE_REDIRECT_URI=${GOOGLE_REDIRECT_URI}
+      - LIVEKIT_API_KEY=${LIVEKIT_API_KEY}
+      - LIVEKIT_API_SECRET=${LIVEKIT_API_SECRET}
+      - JWT_SECRET=${JWT_SECRET}
     depends_on:
       mysql:
         condition: service_healthy
@@ -22,7 +26,6 @@ services:
     networks:
       - vims-network
 
-  # MySQL Database
   mysql:
     image: mysql:8.0
     environment:
@@ -44,7 +47,6 @@ services:
     networks:
       - vims-network
 
-  # Redis for session management and caching
   redis:
     image: redis:latest
     ports:

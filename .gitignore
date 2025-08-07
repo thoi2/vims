@@ -101,6 +101,7 @@ yarn-debug.log*
 yarn-error.log*
 
 # Environment variables
+.env*
 .env
 .env.local
 .env.development.local
