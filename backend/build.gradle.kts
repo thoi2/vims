@@ -56,6 +56,10 @@ dependencies {
 	runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.3")
 	runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.3")
 
+	// AWS S3 파일 업로드
+	implementation("com.amazonaws:aws-java-sdk-s3:1.12.261")
+	implementation("commons-io:commons-io:2.11.0")
+
 	// Lombok
 	compileOnly("org.projectlombok:lombok")
 	annotationProcessor("org.projectlombok:lombok")
