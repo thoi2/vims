@@ -43,18 +43,17 @@ dependencies {
 	// WebSocket STOMP 지원
 	implementation("org.springframework:spring-messaging")
 
-	// Kurento Media Server 클라이언트
-	implementation("org.kurento:kurento-client:6.18.0")
-	implementation("org.kurento:kurento-jsonrpc-client:6.18.0")
-
 	// DB
-	runtimeOnly("com.h2database:h2")
+
 	implementation("mysql:mysql-connector-java:8.0.33")
 
 	// JWT 토큰 처리
 	implementation("io.jsonwebtoken:jjwt-api:0.12.3")
 	runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.3")
 	runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.3")
+
+	// LiveKit Java SDK 추가
+    implementation("io.livekit:livekit-server:0.8.2")
 
 	// AWS S3 파일 업로드
 	implementation("com.amazonaws:aws-java-sdk-s3:1.12.261")
@@ -67,6 +66,9 @@ dependencies {
 	// Test
 	testImplementation("org.springframework.boot:spring-boot-starter-test")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+
+	// Jakarta Annotations
+    implementation("jakarta.annotation:jakarta.annotation-api")
 }
 
 tasks.withType<Test> {

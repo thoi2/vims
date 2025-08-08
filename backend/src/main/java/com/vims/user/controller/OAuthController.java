@@ -3,7 +3,6 @@ package com.vims.user.controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vims.user.dto.UserDto;
-import com.vims.user.entity.User;
 import com.vims.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,13 +20,13 @@ import java.util.Map;
 @Slf4j
 public class OAuthController {
 
-    @Value("${google.client.id}")
+    @Value("${spring.security.oauth2.client.registration.google.client-id}")
     private String googleClientId;
 
-    @Value("${google.client.secret}")
+    @Value("${spring.security.oauth2.client.registration.google.client-secret}")
     private String googleClientSecret;
 
-    @Value("${google.redirect.uri}")
+    @Value("${spring.security.oauth2.client.registration.google.redirect.uri}")
     private String googleRedirectUri;
 
     private final UserService userService;
@@ -40,12 +39,11 @@ public class OAuthController {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
 
-            String tokenRequestBody =
-                    "code=" + code +
-                            "&client_id=" + googleClientId +
-                            "&client_secret=" + googleClientSecret +
-                            "&redirect_uri=" + googleRedirectUri +
-                            "&grant_type=authorization_code";
+            String tokenRequestBody = "code=" + code +
+                    "&client_id=" + googleClientId +
+                    "&client_secret=" + googleClientSecret +
+                    "&redirect_uri=" + googleRedirectUri +
+                    "&grant_type=authorization_code";
 
             HttpEntity<String> tokenRequest = new HttpEntity<>(tokenRequestBody, headers);
 
@@ -53,8 +51,7 @@ public class OAuthController {
                     "https://oauth2.googleapis.com/token",
                     HttpMethod.POST,
                     tokenRequest,
-                    String.class
-            );
+                    String.class);
 
             ObjectMapper objectMapper = new ObjectMapper();
             JsonNode tokenJson = objectMapper.readTree(tokenResponse.getBody());
@@ -69,8 +66,7 @@ public class OAuthController {
                     "https://www.googleapis.com/oauth2/v2/userinfo",
                     HttpMethod.GET,
                     userInfoRequest,
-                    String.class
-            );
+                    String.class);
 
             JsonNode userInfo = objectMapper.readTree(userInfoResponse.getBody());
             String email = userInfo.get("email").asText();
@@ -80,16 +76,15 @@ public class OAuthController {
 
             // 회원가입/로그인 + JWT 발급
             String jwt = userService.oauthLoginOrSignup(
-                    email, username, "GOOGLE", oauthId, profileImageUrl
-            );
+                    email, username, "GOOGLE", oauthId, profileImageUrl);
 
             // 서비스에서 UserDto 조회
             UserDto userDto = userService.getUserDtoByEmail(email);
 
             // 🚀 토큰과 사용자 정보를 모두 포함하는 응답 생성
             Map<String, Object> response = new HashMap<>();
-            response.put("accessToken", jwt);  // 프론트엔드에서 기대하는 필드명
-            response.put("user", userDto);     // 사용자 정보
+            response.put("accessToken", jwt); // 프론트엔드에서 기대하는 필드명
+            response.put("user", userDto); // 사용자 정보
 
             // 쿠키 생성 및 로그인 메서드와 동일한 옵션 적용
             ResponseCookie accessTokenCookie = ResponseCookie.from("accessToken", jwt)

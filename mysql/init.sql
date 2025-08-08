@@ -1,11 +1,5 @@
 -- MySQL initialization script for VIMS application
 
--- Create database if not exists
-CREATE DATABASE IF NOT EXISTS vims CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- Use the database
-USE vims;
-
 -- 1. Create database
 CREATE DATABASE IF NOT EXISTS vims CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE vims;
@@ -52,7 +46,9 @@ CREATE TABLE IF NOT EXISTS rooms (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (host_user_id) REFERENCES users(id),
-    FOREIGN KEY (course_id) REFERENCES courses(id)
+    FOREIGN KEY (course_id) REFERENCES courses(id),
+
+    INDEX idx_rooms_course_created (course_id, created_at DESC)
 );
 
 -- 5. participants
@@ -67,7 +63,10 @@ CREATE TABLE IF NOT EXISTS participants (
     total_duration INT DEFAULT 0,
 
     FOREIGN KEY (room_id) REFERENCES rooms(id),
-    FOREIGN KEY (user_id) REFERENCES users(id)
+    FOREIGN KEY (user_id) REFERENCES users(id),
+
+    INDEX idx_part_user_room (user_id, room_id),
+    INDEX idx_part_room_user (room_id, user_id)
 );
 
 -- 6. messages
@@ -95,6 +94,7 @@ CREATE TABLE IF NOT EXISTS messages (
 CREATE TABLE IF NOT EXISTS recordings (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     room_id BIGINT NOT NULL,
+    course_id BIGINT NULL,
     file_name VARCHAR(255),
     file_path VARCHAR(1024),
     file_size BIGINT,
@@ -103,7 +103,11 @@ CREATE TABLE IF NOT EXISTS recordings (
     ended_at TIMESTAMP,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-    FOREIGN KEY (room_id) REFERENCES rooms(id)
+    FOREIGN KEY (room_id) REFERENCES rooms(id),
+    FOREIGN KEY (course_id) REFERENCES courses(id),
+
+    INDEX idx_rec_course_started (course_id, started_at DESC),
+    INDEX idx_rec_room (room_id)
 );
 
 -- 8. recording_comment
@@ -152,7 +156,10 @@ CREATE TABLE IF NOT EXISTS course_students (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (course_id) REFERENCES courses(id),
-    FOREIGN KEY (user_id) REFERENCES users(id)
+    FOREIGN KEY (user_id) REFERENCES users(id),
+
+    INDEX idx_cs_user_course (user_id, course_id),
+    INDEX idx_cs_course_user (course_id, user_id)
 );
 
 -- 12. 샘플 사용자 추가
