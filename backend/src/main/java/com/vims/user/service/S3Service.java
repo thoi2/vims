@@ -6,13 +6,17 @@ import com.amazonaws.services.s3.model.ObjectMetadata;
 import com.amazonaws.services.s3.model.PutObjectRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.coobird.thumbnailator.Thumbnails;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.UUID;
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +27,9 @@ public class S3Service {
     
     @Value("${cloud.aws.s3.bucket}")
     private String bucket;
+
+    // 업로드 최대 크기 (바이트 단위, 예: 2MB)
+    private static final long MAX_FILE_SIZE = 2 * 1024 * 1024;
     
     @PostConstruct
     public void init() {
@@ -32,34 +39,52 @@ public class S3Service {
         }
     }
 
+    /**
+     * 이미지 크기 제한을 검사하고 리사이징 후 업로드
+     */
     public String uploadFile(MultipartFile file) {
         try {
-            // 버킷 이름 검증
             if (bucket == null || bucket.trim().isEmpty()) {
                 log.error("S3 버킷 이름이 설정되지 않았습니다.");
                 throw new RuntimeException("S3 버킷 이름이 설정되지 않았습니다.");
             }
-            
-            String fileName = createFileName(file.getOriginalFilename());
+
+            // 파일 크기 제한 검사
+            if (file.getSize() > MAX_FILE_SIZE) {
+                throw new RuntimeException("파일 크기가 최대 허용 용량 2MB를 초과했습니다.");
+            }
+
+            // 리사이징 (예: 300x300 픽셀)
+            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+            Thumbnails.of(file.getInputStream())
+                    .size(300, 300)
+                    .outputFormat("jpg")
+                    .toOutputStream(outputStream);
+
+            byte[] resizedImageBytes = outputStream.toByteArray();
+            InputStream resizedInputStream = new ByteArrayInputStream(resizedImageBytes);
+
+            // 새 파일명 생성 (jpg 확장자 사용)
+            String fileName = createFileName("jpg");
+
             ObjectMetadata metadata = new ObjectMetadata();
-            metadata.setContentType(file.getContentType());
-            metadata.setContentLength(file.getSize());
-            
-            log.info("S3 업로드 시작: bucket={}, fileName={}, fileSize={}", bucket, fileName, file.getSize());
-            
-            // 버킷 존재 여부 확인
+            metadata.setContentLength(resizedImageBytes.length);
+            metadata.setContentType("image/jpeg");
+
+            log.info("S3 업로드 시작: bucket={}, fileName={}, fileSize={}", bucket, fileName, resizedImageBytes.length);
+
             if (!amazonS3Client.doesBucketExistV2(bucket)) {
                 log.error("S3 버킷이 존재하지 않습니다: {}", bucket);
                 throw new RuntimeException("S3 버킷이 존재하지 않습니다: " + bucket);
             }
-            
-            amazonS3Client.putObject(
-                new PutObjectRequest(bucket, fileName, file.getInputStream(), metadata)
-            );
-            
+
+            amazonS3Client.putObject(new PutObjectRequest(bucket, fileName, resizedInputStream, metadata));
+
             String fileUrl = amazonS3Client.getUrl(bucket, fileName).toString();
             log.info("파일 업로드 성공: {}", fileUrl);
+
             return fileUrl;
+
         } catch (IOException e) {
             log.error("파일 업로드 실패 (IO): {}", e.getMessage(), e);
             throw new RuntimeException("파일 업로드에 실패했습니다: " + e.getMessage());
@@ -68,6 +93,7 @@ public class S3Service {
             throw new RuntimeException("파일 업로드에 실패했습니다: " + e.getMessage());
         }
     }
+
 
     private String createFileName(String originalFileName) {
         return "profile-images/" + UUID.randomUUID().toString() + "_" + originalFileName;
