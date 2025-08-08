@@ -140,8 +140,8 @@ public class UserController {
             // 파일 검증
             if (file != null && !file.isEmpty()) {
                 // 파일 크기 검증 (5MB)
-                if (file.getSize() > 5 * 1024 * 1024) {
-                    return ResponseEntity.badRequest().body("파일 크기는 5MB를 초과할 수 없습니다.");
+                if (file.getSize() > 3 * 1024 * 1024) {
+                    return ResponseEntity.badRequest().body("파일 크기는 3MB를 초과할 수 없습니다.");
                 }
 
                 // 파일 타입 검증
