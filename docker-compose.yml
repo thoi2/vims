@@ -3,11 +3,10 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    user: "100:101"                 # 컨테이너 실행 UID:GID 명시 (일관성)
     network_mode: host # 호스트 네트워크 사용
     env_file:
       - ${ENV_FILE:-.env.dev}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"   # 호스트 접근
     volumes:
       - /var/local/vims/audio:/var/local/vims/audio  # 오디오 로컬 보존
     environment:
