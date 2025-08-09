@@ -7,6 +7,10 @@ services:
       - "8081:8081"
     env_file:
       - ${ENV_FILE:-.env.dev}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # 호스트 접근
+    volumes:
+      - /var/local/vims/audio:/var/local/vims/audio  # 오디오 로컬 보존
     environment:
       - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL}
       - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME}
@@ -22,6 +26,12 @@ services:
       - AWS_SECRET_KEY=${AWS_SECRET_KEY}
       - AWS_BUCKET_NAME=${AWS_BUCKET_NAME}
       - AWS_REGION=${AWS_REGION:-us-east-1}
+      - MINIO_ENDPOINT=http://host.docker.internal:9100
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
+      - MINIO_BUCKET_NAME=openvidu-appdata
+      - MINIO_REGION=us-east-1
+      - AUDIO_LOCAL_DIR=/var/local/vims/audio
 
     depends_on:
       mysql:
@@ -54,6 +64,7 @@ services:
 
   redis:
     image: redis:latest
+    command: ["redis-server", "--port", "6380", "--save", "60", "1000"]
     ports:
       - "6380:6380"
     volumes:

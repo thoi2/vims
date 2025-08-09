@@ -30,6 +30,9 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-data-redis")
 	implementation("org.springframework.boot:spring-boot-starter-security")
 	implementation("org.springframework.boot:spring-boot-starter-validation")
+
+	// Actuator (Dockerfile의 /actuator/health 헬스체크용)
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
 	
 	// 이메일 전송
 	implementation("org.springframework.boot:spring-boot-starter-mail")
@@ -58,6 +61,8 @@ dependencies {
 	// AWS S3 파일 업로드
 	implementation("com.amazonaws:aws-java-sdk-s3:1.12.261")
 	implementation("commons-io:commons-io:2.11.0")
+	implementation(platform("software.amazon.awssdk:bom:2.25.66"))
+    implementation("software.amazon.awssdk:s3")
 
 	// Lombok
 	compileOnly("org.projectlombok:lombok")

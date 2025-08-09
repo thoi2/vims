@@ -1,6 +1,7 @@
 package com.vims.livekit.controller;
 
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.vims.livekit.service.RecordingProcessorService;
 import io.livekit.server.AccessToken;
 import io.livekit.server.RoomJoin;
 import io.livekit.server.RoomName;
@@ -23,6 +25,12 @@ public class LivekitController {
 
 	@Value("${livekit.api.secret}")
 	private String LIVEKIT_API_SECRET;
+
+	private final RecordingProcessorService processorService;
+
+	public LivekitController(RecordingProcessorService processorService) {
+		this.processorService = processorService;
+	}
 
 	/**
 	 * @param params JSON object with roomName and participantName
@@ -45,16 +53,31 @@ public class LivekitController {
 		return ResponseEntity.ok(Map.of("token", token.toJwt()));
 	}
 
-	@PostMapping(value = "/livekit/webhook", consumes = "application/webhook+json")
-	public ResponseEntity<String> receiveWebhook(@RequestHeader("Authorization") String authHeader, @RequestBody String body) {
-		WebhookReceiver webhookReceiver = new WebhookReceiver(LIVEKIT_API_KEY, LIVEKIT_API_SECRET);
-		try {
-			WebhookEvent event = webhookReceiver.receive(body, authHeader);
-			System.out.println("LiveKit Webhook: " + event.toString());
-		} catch (Exception e) {
-			System.err.println("Error validating webhook event: " + e.getMessage());
-		}
-		return ResponseEntity.ok("ok");
-	}
+	/** LiveKit Webhook (egress_ended 수신) */
+    @PostMapping(value = "/livekit/webhook", consumes = "application/webhook+json")
+    public ResponseEntity<String> receiveWebhook(
+            @RequestHeader("Authorization") String authHeader,
+            @RequestBody String body
+    ) {
+        WebhookReceiver webhookReceiver = new WebhookReceiver(LIVEKIT_API_KEY, LIVEKIT_API_SECRET);
+        try {
+            WebhookEvent event = webhookReceiver.receive(body, authHeader);
+            // 이벤트 타입은 문자열로 제공됩니다. 예: "egress_ended"
+            String type = event.getEvent();
+
+            // egress 종료 이벤트만 처리
+            if ("egress_ended".equals(type) && event.hasEgressInfo()) {
+                var info = event.getEgressInfo();
+                info.getFileResultsList().forEach(file -> {
+                    String key = file.getFilename(); // 예: openvidu-call/recordings/.../xxx.mp4
+                    // 웹훅 응답은 빠르게, 실제 처리는 비동기로
+                    CompletableFuture.runAsync(() -> processorService.processRecording(key));
+                });
+            }
+        } catch (Exception e) {
+            System.err.println("Error validating webhook event: " + e.getMessage());
+        }
+        return ResponseEntity.ok("ok");
+    }
 
 }
