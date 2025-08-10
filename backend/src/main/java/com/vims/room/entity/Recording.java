@@ -2,10 +2,20 @@ package com.vims.room.entity;
 
 import com.vims.course.entity.Course;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "recordings")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class Recording {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
