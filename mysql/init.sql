@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS courses (
     INDEX idx_instructor (instructor_id)
 );
 
---3-1. course-schedules
+-- 3-1. course-schedules
 CREATE TABLE course_schedules (
       id BIGINT PRIMARY KEY AUTO_INCREMENT,
       course_id BIGINT NOT NULL,
