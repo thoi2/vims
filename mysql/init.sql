@@ -24,10 +24,43 @@ CREATE TABLE IF NOT EXISTS courses (
     title VARCHAR(255) NOT NULL,
     description TEXT,
     instructor_id BIGINT NOT NULL,
+    is_recurring BOOLEAN DEFAULT FALSE,   -- 정기적인 강의 여부 (true/false)
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    
-    FOREIGN KEY (instructor_id) REFERENCES users(id)
+    FOREIGN KEY (instructor_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_instructor (instructor_id)
 );
+
+--3-1. course-schedules
+CREATE TABLE course_schedules (
+      id BIGINT PRIMARY KEY AUTO_INCREMENT,
+      course_id BIGINT NOT NULL,
+      start_datetime DATETIME NOT NULL,    -- 강의 시작 일시
+      end_datetime DATETIME NOT NULL,      -- 강의 종료 일시
+      day_of_week TINYINT,                  -- [0=일, 1=월 ... 6=토] (반복일정용)
+      start_time TIME,                      -- 반복일정 시작 시간
+      end_time TIME,                        -- 반복일정 종료 시간
+      recurrence_end_date DATE,             -- 반복 일정 종료일
+      FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+      INDEX idx_course (course_id)
+);
+
+
+-- 3-2. course_students
+CREATE TABLE IF NOT EXISTS course_students (
+   id BIGINT AUTO_INCREMENT PRIMARY KEY,
+   course_id BIGINT NOT NULL,
+   email VARCHAR(255) NOT NULL,
+    name VARCHAR(100),
+    user_id BIGINT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (course_id) REFERENCES courses(id),
+    FOREIGN KEY (user_id) REFERENCES users(id),
+
+    INDEX idx_cs_user_course (user_id, course_id),
+    INDEX idx_cs_course_user (course_id, user_id)
+    );
+
 
 -- 4. rooms
 CREATE TABLE IF NOT EXISTS rooms (
@@ -146,21 +179,7 @@ CREATE TABLE IF NOT EXISTS recording_like_count (
     FOREIGN KEY (recording_id) REFERENCES recordings(id)
 );
 
--- 11. course_students
-CREATE TABLE IF NOT EXISTS course_students (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    course_id BIGINT NOT NULL,
-    email VARCHAR(255) NOT NULL,
-    name VARCHAR(100),
-    user_id BIGINT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-    FOREIGN KEY (course_id) REFERENCES courses(id),
-    FOREIGN KEY (user_id) REFERENCES users(id),
-
-    INDEX idx_cs_user_course (user_id, course_id),
-    INDEX idx_cs_course_user (course_id, user_id)
-);
 
 -- 12. 샘플 사용자 추가
 INSERT INTO users (oauth_provider, oauth_id, username, email, profile_image_url, role, password_hash)

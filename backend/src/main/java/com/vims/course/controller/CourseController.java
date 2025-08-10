@@ -25,24 +25,18 @@ public class CourseController {
     public ResponseEntity<CourseResponse> createCourse(
             @AuthenticationPrincipal User user,
             @RequestBody CreateCourseRequest request) {
-        
-        try {
-            // 입력값 검증
-            if (request.getTitle() == null || request.getTitle().trim().isEmpty()) {
-                return ResponseEntity.badRequest().build();
-            }
-            
-            CourseResponse response = courseService.createCourse(
-                request.getTitle(), 
-                request.getDescription(), 
-                user.getId()
-            );
-            
-            return ResponseEntity.ok(response);
-            
-        } catch (Exception e) {
-            log.error("코스 생성 실패", e);
-            return ResponseEntity.internalServerError().build();
+
+        if (request.getTitle() == null || request.getTitle().trim().isEmpty()) {
+            return ResponseEntity.badRequest().build();
         }
+
+        CourseResponse response = courseService.createCourse(request, user.getId());
+        return ResponseEntity.ok(response);
     }
+
+
+
+
+
+
 }

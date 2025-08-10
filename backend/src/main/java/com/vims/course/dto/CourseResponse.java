@@ -14,6 +14,7 @@ public class CourseResponse {
     private String description;
     private Long instructorId;
     private String instructorName;
+    private boolean isRecurring; // 정기 강의 여부 (추가!)
     private LocalDateTime createdAt;
 
 }
