@@ -2,6 +2,7 @@ package com.vims.notification.service;
 
 
 import com.vims.notification.entity.Notification;
+import com.vims.notification.entity.NotificationType;
 import com.vims.notification.repository.EmitterRepository;
 import com.vims.notification.repository.NotificationRepository;
 import jakarta.transaction.Transactional;
@@ -19,9 +20,10 @@ public class NotificationService {
     private final EmitterRepository emitters;
 
     @Transactional
-    public Notification createAndPush(Long userId, String type, String message, Map<String,Object> payload){
+    public Notification createAndPush(Long userId, NotificationType type, String message, Map<String,Object> payload){
         Notification n = Notification.builder()
                 .userId(userId)
+                .type(type)
                 .message(message)
                 .payload(payload)
                 .build();
@@ -29,7 +31,7 @@ public class NotificationService {
 
         var event = SseEmitter.event()
                 .id(String.valueOf(n.getId()))   // Last-Event-ID 복구용
-                .name(type)                      // 타입별 핸들링 쉽게
+                .name(type.name())                      // 타입별 핸들링 쉽게
                 .data(mapDto(n))                 // 직렬화될 DTO/Map
                 .reconnectTime(5000);            // 클라에게 재연결 간격 힌트
         emitters.broadcast(userId, event);

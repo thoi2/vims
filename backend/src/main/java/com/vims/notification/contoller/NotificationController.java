@@ -36,6 +36,7 @@ public class NotificationController {
         if (me==null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED); // 게스트 차단 (게스트를 알람을 안보냄)
         }
+
         long lastId = 0L;
         if (lastEventId!=null && !lastEventId.isBlank()) {
             try{

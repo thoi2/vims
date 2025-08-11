@@ -1,4 +1,7 @@
 package com.vims.notification.event;
 
-public class CommentCreatedEvent {
+public record CommentCreatedEvent(
+
+
+) {
 }
