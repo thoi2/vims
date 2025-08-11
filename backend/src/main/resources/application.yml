@@ -11,11 +11,11 @@ spring:
           google:
             client-id: "${GOOGLE_CLIENT_ID}"
             client-secret: "${GOOGLE_CLIENT_SECRET}"
+            redirect-uri: "${GOOGLE_REDIRECT_URI}"
             scope:
               - email
               - profile
-            redirect:
-              uri: "${GOOGLE_REDIRECT_URI}" # 리다이렉트 URI (백엔드 엔드포인트와 일치)
+
   
   # WebSocket Configuration
   websocket:
@@ -64,8 +64,8 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: vimsA502@gmail.com
-    password: bmhi vdfp xedj mmxb
+    username: svims502@gmail.com
+    password: bvkw itte sann usgs
     properties:
       mail:
         smtp:
