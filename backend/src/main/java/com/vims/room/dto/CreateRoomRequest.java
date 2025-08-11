@@ -25,7 +25,7 @@ public class CreateRoomRequest {
     @Min(value = 1, message = "최대 참여자 수는 1명 이상이어야 합니다")
     @Max(value = 100, message = "최대 참여자 수는 100명을 초과할 수 없습니다")
     private Integer maxParticipants = 10;
-
+    private Long courseId;
     private String password; // Optional
     private Boolean isRecordingEnabled = false;
     private LocalDateTime scheduledStartTime; // Optional

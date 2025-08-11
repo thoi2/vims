@@ -44,6 +44,7 @@ public class RoomService {
             room.setDescription(request.getDescription());
             room.setRoomCode(roomCode);
             room.setHostUserId(request.getHostUserId());
+            room.setCourseId(request.getCourseId()); // ✅ courseId 설정
             room.setMaxParticipants(request.getMaxParticipants());
             room.setPassword(request.getPassword());
             room.setIsRecordingEnabled(request.getIsRecordingEnabled());
@@ -63,6 +64,7 @@ public class RoomService {
                     .title(savedRoom.getTitle())
                     .description(savedRoom.getDescription())
                     .hostUserId(savedRoom.getHostUserId())
+                    .courseId(savedRoom.getCourseId())
                     .maxParticipants(savedRoom.getMaxParticipants())
                     .isRecordingEnabled(savedRoom.getIsRecordingEnabled())
                     .isOpenToEveryone(savedRoom.getIsOpenToEveryone())

@@ -17,6 +17,7 @@ public class CreateRoomResponse {
     private String title;
     private String description;
     private Long hostUserId;  // ✅ Integer → Long으로 변경
+    private Long courseId;
     private Integer maxParticipants;
     private Boolean isRecordingEnabled;
     private Boolean isOpenToEveryone;  // ✅ 추가

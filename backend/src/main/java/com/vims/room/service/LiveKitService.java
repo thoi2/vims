@@ -27,7 +27,8 @@ public class LiveKitService {
     private String apiSecret;
 
     @Value("${livekit.url:ws://localhost:7880}")
-    private String livekitUrl;
+    private String
+            livekitUrl;
 
     private final UserRepository userRepository;
     private final RoomRepository roomRepository;
