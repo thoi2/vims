@@ -64,6 +64,9 @@ dependencies {
 	implementation(platform("software.amazon.awssdk:bom:2.25.66"))
     implementation("software.amazon.awssdk:s3")
 
+	// 썸네일러 이미지 리사이징 라이브러리 추가
+	implementation("net.coobird:thumbnailator:0.4.14")
+
 	// Lombok
 	compileOnly("org.projectlombok:lombok")
 	annotationProcessor("org.projectlombok:lombok")
