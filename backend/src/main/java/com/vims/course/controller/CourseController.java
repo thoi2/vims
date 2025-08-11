@@ -46,35 +46,38 @@ public class CourseController {
         return ResponseEntity.ok(responses);
     }
 
+    
     // 사용자명(keyword)으로 코스 검색
     @GetMapping("/search/by-username")
     public ResponseEntity<List<CourseResponse>> searchByUsername(@RequestParam("q") String keyword) {
         List<CourseResponse> responses = courseService.searchCoursesByInstructorName(keyword);
         return ResponseEntity.ok(responses);
     }
-
+    
     // 시작일(LocalDate 기준)로 코스 검색
     @GetMapping("/search/by-start-date")
     public ResponseEntity<List<CourseResponse>> searchByStartDate(@RequestParam("date") LocalDate date) {
         List<CourseResponse> responses = courseService.searchCoursesByStartDate(date);
         return ResponseEntity.ok(responses);
     }
-
-
-    // 수강생 등록(로그인 사용자/비로그인 모두 지원)
-    @PostMapping("/students")
-    public ResponseEntity<Void> addStudent(@AuthenticationPrincipal User user,
-                                           @RequestBody CourseStudentRequest request) {
-        if (request.getCourseId() == null) {
-            return ResponseEntity.badRequest().build();
+    
+    
+    // 참여 코드 검증 + 수강생 등록(로그인 사용자만)
+    @PostMapping("/student/join")
+    public ResponseEntity<?> joinStudent(@AuthenticationPrincipal User user,
+    @RequestBody CourseStudentRequest request){
+        if (request.getCourseId() == null || request.getCode() == null || request.getCode().isBlank()) {
+            return ResponseEntity.badRequest().body("courseId와 code는 필수입니다.");
         }
-        // 로그인 사용자만 지원: 인증 사용자에서 email/userId 사용, 이름은 요청에 있으면 우선 사용
-        Long userId = user.getId();
-        String email = user.getEmail();
-        String name = (request.getName() != null && !request.getName().trim().isEmpty()) ? request.getName() : user.getUsername();
-        courseService.addStudentToCourse(request.getCourseId(), email, name, userId);
+        courseService.joinCourseWithCode(request.getCourseId(), request.getCode(), user.getId());
         return ResponseEntity.ok().build();
     }
-
-
+    // 내가 수강 중인 코스 목록
+    @GetMapping("/me/enrolled")
+    public ResponseEntity<List<CourseResponse>> getMyEnrolledCourses(@AuthenticationPrincipal User user) {
+        List<CourseResponse> responses = courseService.findEnrolledCourses(user.getId());
+        return ResponseEntity.ok(responses);
+    }
+    
+    
 }

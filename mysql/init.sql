@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS courses (
     description TEXT,
     instructor_id BIGINT NOT NULL,
     is_recurring BOOLEAN DEFAULT FALSE,   -- 정기적인 강의 여부 (true/false)
+    code VARCHAR(100), -- 코스참여 비번
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (instructor_id) REFERENCES users(id) ON DELETE CASCADE,
     INDEX idx_instructor (instructor_id)
@@ -47,16 +48,12 @@ CREATE TABLE course_schedules (
 
 -- 3-2. course_students
 CREATE TABLE IF NOT EXISTS course_students (
-   id BIGINT AUTO_INCREMENT PRIMARY KEY,
-   course_id BIGINT NOT NULL,
-   email VARCHAR(255) NOT NULL,
-    name VARCHAR(100),
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    course_id BIGINT NOT NULL,
     user_id BIGINT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
     FOREIGN KEY (course_id) REFERENCES courses(id),
     FOREIGN KEY (user_id) REFERENCES users(id),
-
     INDEX idx_cs_user_course (user_id, course_id),
     INDEX idx_cs_course_user (course_id, user_id)
     );

@@ -11,6 +11,7 @@ import java.util.List;
 public class CreateCourseRequest {
     private String title;
     private String description;
+    private String code; // 코스 참여 코드(선택)
     @JsonProperty("isRecurring")
     private boolean isRecurring; // 정기 강의 여부
 

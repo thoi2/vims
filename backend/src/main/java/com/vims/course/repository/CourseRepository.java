@@ -27,4 +27,9 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
     List<Course> findDistinctByScheduleStartBetween(@Param("start") LocalDateTime start,
                                                     @Param("end") LocalDateTime end);
 
+    // 수강생(user_id) 기준 수강 중인 코스 조회
+    @EntityGraph(attributePaths = {"schedules", "instructor"})
+    @Query("select distinct c from Course c where exists (select 1 from com.vims.course.entity.CourseStudent cs where cs.course = c and cs.user.id = :userId)")
+    List<Course> findDistinctByEnrolledUserId(@Param("userId") Long userId);
+
 }

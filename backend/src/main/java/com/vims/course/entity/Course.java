@@ -25,6 +25,10 @@ public class Course {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    // 코스 참여 코드(비밀번호)
+    @Column(name = "code", length = 100)
+    private String code;
+
     // 강사 정보 (다대일)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "instructor_id", nullable = false)
@@ -43,9 +47,10 @@ public class Course {
     private List<CourseSchedule> schedules = new ArrayList<>();
 
     @Builder
-    public Course(String title, String description, User instructor, boolean isRecurring) {
+    public Course(String title, String description, String code, User instructor, boolean isRecurring) {
         this.title = title;
         this.description = description;
+        this.code = code;
         this.instructor = instructor;
         this.isRecurring = isRecurring;
         this.createdAt = LocalDateTime.now();

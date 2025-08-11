@@ -7,7 +7,10 @@ import com.vims.course.entity.Course;
 import com.vims.course.entity.CourseSchedule;
 import com.vims.course.repository.CourseRepository;
 import com.vims.user.entity.User;
+import com.vims.user.service.EmailService;
 import com.vims.user.service.UserService;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -27,24 +30,32 @@ public class CourseService {
     
     private final CourseRepository courseRepository;
     private final UserService userService;
-    @jakarta.persistence.PersistenceContext
-    private jakarta.persistence.EntityManager entityManager;
+    private final EmailService emailService;
+    @PersistenceContext
+    private EntityManager entityManager;
 
 
     @Transactional
     public CourseResponse createCourse(CreateCourseRequest request, Long instructorId) {
         User instructor = userService.findById(instructorId);
 
+        // 코드가 없으면 자동 생성(8자리)
+        String code = (request.getCode() == null || request.getCode().isBlank())
+                ? emailService.generateRandomCode(8)
+                : request.getCode();
+
         Course course = Course.builder()
                 .title(request.getTitle())
                 .description(request.getDescription())
+                .code(code)
                 .instructor(instructor)
                 .isRecurring(request.isRecurring())
                 .build();
 
-        if (request.isRecurring() && request.getSchedules() != null) {
+        // is_recurring 여부와 상관없이 스케줄 입력이 있으면 저장
+        if (request.getSchedules() != null) {
             for (CourseScheduleDTO dto : request.getSchedules()) {
-                boolean hasWeekday = dto.getDayOfWeek() != null;
+                boolean hasWeekday = request.isRecurring() && dto.getDayOfWeek() != null;
 
                 if (hasWeekday) {
                     LocalDate startDate = dto.getStartDatetime() != null
@@ -83,7 +94,7 @@ public class CourseService {
                     }
                 }
 
-                // 주간 확장 불가 시 단일 스케줄 저장
+                // 단발성 또는 주간 확장 불가 시 단일 스케줄 저장
                 CourseSchedule schedule = CourseSchedule.builder()
                         .startDatetime(dto.getStartDatetime())
                         .endDatetime(dto.getEndDatetime())
@@ -103,6 +114,17 @@ public class CourseService {
     @Transactional(readOnly = true)
     public List<CourseResponse> findMyCourses(Long instructorId) {
         List<Course> courses = courseRepository.findByInstructor_IdOrderByCreatedAtDesc(instructorId);
+        List<CourseResponse> responses = new ArrayList<>();
+        for (Course c : courses) {
+            responses.add(convertToResponse(c));
+        }
+        return responses;
+    }
+
+    // 로그인 사용자가 수강 중인 코스 목록
+    @Transactional(readOnly = true)
+    public List<CourseResponse> findEnrolledCourses(Long userId) {
+        List<Course> courses = courseRepository.findDistinctByEnrolledUserId(userId);
         List<CourseResponse> responses = new ArrayList<>();
         for (Course c : courses) {
             responses.add(convertToResponse(c));
@@ -147,30 +169,33 @@ public class CourseService {
         return responses;
     }
 
-    // 수강생 등록: 코스별 이메일 중복 방지(unique)
+    // 참여 코드 검증 후 수강생 등록 (코드 검증 필수)
     @Transactional
-    public void addStudentToCourse(Long courseId, String email, String name, Long userId) {
-        // 코스 존재 확인 (FK 제약 전 사전 검증)
-        courseRepository.findById(courseId)
+    public void joinCourseWithCode(Long courseId, String providedCode, Long userId) {
+        // 코스 존재 확인 및 코드 검증
+        Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 코스입니다."));
-
-        // 중복 확인
-        Number cnt = (Number) entityManager.createNativeQuery(
-                        "select count(*) from course_students where course_id = ? and email = ?")
-                .setParameter(1, courseId)
-                .setParameter(2, email)
-                .getSingleResult();
-        if (cnt.longValue() > 0) {
-            throw new IllegalArgumentException("이미 이 코스에 등록된 이메일입니다.");
+        
+        String actualCode = course.getCode();
+        if (actualCode == null || actualCode.isBlank() || !actualCode.equals(providedCode)) {
+            throw new IllegalArgumentException("코스 참여 코드가 일치하지 않습니다.");
         }
 
-        // 삽입 (userId는 nullable)
-        entityManager.createNativeQuery(
-                        "insert into course_students (course_id, email, name, user_id, created_at) values (?, ?, ?, ?, now())")
+        // 중복 확인 (course_id, user_id)
+        Number cnt = (Number) entityManager.createNativeQuery(
+                        "select count(*) from course_students where course_id = ? and user_id = ?")
                 .setParameter(1, courseId)
-                .setParameter(2, email)
-                .setParameter(3, name)
-                .setParameter(4, userId)
+                .setParameter(2, userId)
+                .getSingleResult();
+        if (cnt.longValue() > 0) {
+            throw new IllegalArgumentException("이미 이 코스에 등록된 사용자입니다.");
+        }
+
+        // 수강생 등록
+        entityManager.createNativeQuery(
+                        "insert into course_students (course_id, user_id, created_at) values (?, ?, now())")
+                .setParameter(1, courseId)
+                .setParameter(2, userId)
                 .executeUpdate();
     }
 
@@ -181,6 +206,7 @@ public class CourseService {
         resp.setId(course.getId());
         resp.setTitle(course.getTitle());
         resp.setDescription(course.getDescription());
+        resp.setCode(course.getCode());
         resp.setRecurring(course.isRecurring());
         if (course.getInstructor() != null) {
             resp.setInstructorId(course.getInstructor().getId());

@@ -13,6 +13,7 @@ public class CourseResponse {
     private Long id;
     private String title;
     private String description;
+    private String code;
     private Long instructorId;
     private String instructorName;
     private boolean isRecurring; // 정기 강의 여부 (추가!)

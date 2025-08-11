@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class CourseStudentRequest {
     private Long courseId;
-    private String name;
+    private String code; // 코스 참여 코드(필수)
 }
 
 

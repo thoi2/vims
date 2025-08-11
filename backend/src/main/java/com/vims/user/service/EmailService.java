@@ -120,6 +120,11 @@ public class EmailService {
         verifiedEmails.remove(email);
     }
 
+    // 내부 공용 코드 생성기 (외부 서비스에서도 사용)
+    public String generateRandomCode(int length) {
+        return generateSecureCode(length);
+    }
+
     private String generateSecureCode(int length) {
         String chars = "ABCDEFGHJKMNPQRSTUVWXYZ123456789!@#$%&*";
         SecureRandom random = new SecureRandom();
