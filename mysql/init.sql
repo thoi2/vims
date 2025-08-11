@@ -18,45 +18,47 @@ CREATE TABLE IF NOT EXISTS users (
     INDEX idx_users_email (email)
 );
 
--- 3. courses
-CREATE TABLE IF NOT EXISTS courses (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    title VARCHAR(255) NOT NULL,
-    description TEXT,
-    instructor_id BIGINT NOT NULL,
-    is_recurring BOOLEAN DEFAULT FALSE,   -- 정기적인 강의 여부 (true/false)
-    code VARCHAR(100), -- 코스참여 비번
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (instructor_id) REFERENCES users(id) ON DELETE CASCADE,
-    INDEX idx_instructor (instructor_id)
+CREATE TABLE courses (
+     id BIGINT AUTO_INCREMENT NOT NULL PRIMARY KEY,
+     title VARCHAR(255),
+     description TEXT,
+     instructor_id BIGINT,
+     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+     is_recurring BOOLEAN NOT NULL DEFAULT FALSE,
+     code VARCHAR(100),
+     CONSTRAINT fk_courses_instructor
+         FOREIGN KEY (instructor_id)
+             REFERENCES users(id)
+             ON DELETE CASCADE
 );
 
--- 3-1. course-schedules
+CREATE TABLE course_students (
+     id BIGINT AUTO_INCREMENT NOT NULL PRIMARY KEY,
+     course_id BIGINT NOT NULL,
+     user_id BIGINT NULL,
+     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+     CONSTRAINT fk_course_students_course
+         FOREIGN KEY (course_id) REFERENCES courses(id)
+             ON DELETE CASCADE,
+     CONSTRAINT fk_course_students_user
+         FOREIGN KEY (user_id) REFERENCES users(id)
+             ON DELETE CASCADE
+);
+
 CREATE TABLE course_schedules (
-      id BIGINT PRIMARY KEY AUTO_INCREMENT,
+      id BIGINT AUTO_INCREMENT NOT NULL PRIMARY KEY,
       course_id BIGINT NOT NULL,
-      start_datetime DATETIME NOT NULL,    -- 강의 시작 일시
-      end_datetime DATETIME NOT NULL,      -- 강의 종료 일시
-      day_of_week TINYINT,                  -- [0=일, 1=월 ... 6=토] (반복일정용)
-      start_time TIME,                      -- 반복일정 시작 시간
-      end_time TIME,                        -- 반복일정 종료 시간
-      recurrence_end_date DATE,             -- 반복 일정 종료일
-      FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
-      INDEX idx_course (course_id)
+      start_datetime DATETIME NOT NULL,
+      end_datetime DATETIME NOT NULL,
+      day_of_week TINYINT,
+      start_time TIME,
+      end_time TIME,
+      recurrence_end_date DATE,
+      INDEX idx_course (course_id),
+      CONSTRAINT fk_course_schedules_course
+          FOREIGN KEY (course_id) REFERENCES courses(id)
+              ON DELETE CASCADE
 );
-
-
--- 3-2. course_students
-CREATE TABLE IF NOT EXISTS course_students (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    course_id BIGINT NOT NULL,
-    user_id BIGINT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (course_id) REFERENCES courses(id),
-    FOREIGN KEY (user_id) REFERENCES users(id),
-    INDEX idx_cs_user_course (user_id, course_id),
-    INDEX idx_cs_course_user (course_id, user_id)
-    );
 
 
 -- 4. rooms

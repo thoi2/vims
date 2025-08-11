@@ -199,6 +199,51 @@ public class CourseService {
                 .executeUpdate();
     }
 
+    // 수강신청 삭제 (수강 탈퇴)
+    @Transactional
+    public void withdrawFromCourse(Long courseId, Long userId) {
+        // 코스 존재 확인
+        courseRepository.findById(courseId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 코스입니다."));
+
+        // 수강 등록 여부 확인
+        Number cnt = (Number) entityManager.createNativeQuery(
+                        "select count(*) from course_students where course_id = ? and user_id = ?")
+                .setParameter(1, courseId)
+                .setParameter(2, userId)
+                .getSingleResult();
+        if (cnt.longValue() == 0) {
+            throw new IllegalArgumentException("해당 코스에 등록되지 않은 사용자입니다.");
+        }
+
+        // 수강신청 삭제
+        int deletedRows = entityManager.createNativeQuery(
+                        "delete from course_students where course_id = ? and user_id = ?")
+                .setParameter(1, courseId)
+                .setParameter(2, userId)
+                .executeUpdate();
+        
+        if (deletedRows == 0) {
+            throw new IllegalStateException("수강신청 삭제에 실패했습니다.");
+        }
+    }
+
+    // 코스 삭제 (본인이 생성한 코스만 삭제 가능)
+    @Transactional
+    public void deleteCourse(Long courseId, Long instructorId) {
+        // 코스 존재 확인 및 강사 권한 검증
+        Course course = courseRepository.findById(courseId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 코스입니다."));
+        
+        // 강사 권한 확인 (본인이 생성한 코스만 삭제 가능)
+        if (!course.getInstructor().getId().equals(instructorId)) {
+            throw new IllegalArgumentException("해당 코스를 삭제할 권한이 없습니다.");
+        }
+        
+        // 코스 삭제 (CASCADE로 인해 course_students, course_schedules도 자동 삭제됨)
+        courseRepository.deleteById(courseId);
+    }
+
 
 
     private CourseResponse convertToResponse(Course course) {

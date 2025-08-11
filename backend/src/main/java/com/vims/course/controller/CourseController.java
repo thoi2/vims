@@ -69,14 +69,68 @@ public class CourseController {
         if (request.getCourseId() == null || request.getCode() == null || request.getCode().isBlank()) {
             return ResponseEntity.badRequest().body("courseId와 code는 필수입니다.");
         }
-        courseService.joinCourseWithCode(request.getCourseId(), request.getCode(), user.getId());
-        return ResponseEntity.ok().build();
+        
+        try {
+            courseService.joinCourseWithCode(request.getCourseId(), request.getCode(), user.getId());
+            return ResponseEntity.ok().build();
+        } catch (IllegalArgumentException e) {
+            String message = e.getMessage();
+            if (message.contains("존재하지 않는 코스") || message.contains("참여 코드가 일치하지 않습니다")) {
+                return ResponseEntity.status(400).body("참여코드가 올바르지 않습니다.");
+            } else if (message.contains("이미 이 코스에 등록된 사용자")) {
+                return ResponseEntity.status(409).body("이미 참여한 강의입니다.");
+            } else {
+                return ResponseEntity.status(500).body(message);
+            }
+        }
     }
     // 내가 수강 중인 코스 목록
     @GetMapping("/me/enrolled")
     public ResponseEntity<List<CourseResponse>> getMyEnrolledCourses(@AuthenticationPrincipal User user) {
         List<CourseResponse> responses = courseService.findEnrolledCourses(user.getId());
         return ResponseEntity.ok(responses);
+    }
+    
+    // 수강신청 삭제 (수강 탈퇴)
+    @DeleteMapping("/student/withdraw/{courseId}")
+    public ResponseEntity<?> withdrawFromCourse(@AuthenticationPrincipal User user,
+                                               @PathVariable Long courseId) {
+        try {
+            courseService.withdrawFromCourse(courseId, user.getId());
+            return ResponseEntity.ok().build();
+        } catch (IllegalArgumentException e) {
+            String message = e.getMessage();
+            if (message.contains("존재하지 않는 코스")) {
+                return ResponseEntity.status(404).body("존재하지 않는 코스입니다.");
+            } else if (message.contains("등록되지 않은 사용자")) {
+                return ResponseEntity.status(400).body("해당 코스에 등록되지 않은 사용자입니다.");
+            } else {
+                return ResponseEntity.status(400).body(message);
+            }
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(500).body("수강신청 삭제에 실패했습니다.");
+        }
+    }
+    
+    // 코스 삭제 (본인이 생성한 코스만 삭제 가능)
+    @DeleteMapping("/delete/{courseId}")
+    public ResponseEntity<?> deleteCourse(@AuthenticationPrincipal User user,
+                                         @PathVariable Long courseId) {
+        try {
+            courseService.deleteCourse(courseId, user.getId());
+            return ResponseEntity.ok().build();
+        } catch (IllegalArgumentException e) {
+            String message = e.getMessage();
+            if (message.contains("존재하지 않는 코스")) {
+                return ResponseEntity.status(404).body("존재하지 않는 코스입니다.");
+            } else if (message.contains("삭제할 권한이 없습니다")) {
+                return ResponseEntity.status(403).body("해당 코스를 삭제할 권한이 없습니다.");
+            } else {
+                return ResponseEntity.status(400).body(message);
+            }
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("코스 삭제에 실패했습니다.");
+        }
     }
     
     
