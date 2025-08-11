@@ -24,7 +24,6 @@ public class RoomService {
     private final RoomRepository roomRepository;
     private final ParticipantRepository participantRepository;
     private final UserRepository userRepository;
-    private final LiveKitService liveKitService;
 
     // ========== 기존 메서드들 (그대로 유지) ==========
 
@@ -44,7 +43,6 @@ public class RoomService {
             room.setDescription(request.getDescription());
             room.setRoomCode(roomCode);
             room.setHostUserId(request.getHostUserId());
-            room.setCourseId(request.getCourseId()); // ✅ courseId 설정
             room.setMaxParticipants(request.getMaxParticipants());
             room.setPassword(request.getPassword());
             room.setIsRecordingEnabled(request.getIsRecordingEnabled());
@@ -64,13 +62,13 @@ public class RoomService {
                     .title(savedRoom.getTitle())
                     .description(savedRoom.getDescription())
                     .hostUserId(savedRoom.getHostUserId())
-                    .courseId(savedRoom.getCourseId())
                     .maxParticipants(savedRoom.getMaxParticipants())
                     .isRecordingEnabled(savedRoom.getIsRecordingEnabled())
                     .isOpenToEveryone(savedRoom.getIsOpenToEveryone())
                     .scheduledStartTime(savedRoom.getScheduledStartTime())
                     .scheduledEndTime(savedRoom.getScheduledEndTime())
                     .createdAt(savedRoom.getCreatedAt())
+                    .profileImageUrl(request.getProfileImageUrl())
                     .build();
 
         } catch (IllegalArgumentException e) {
@@ -98,6 +96,12 @@ public class RoomService {
         return roomRepository.findByTitleOrDescriptionContaining(keyword);
     }
 
+    public Long getCurrentParticipantCount(String roomCode) {
+        RoomEntity room = roomRepository.findByRoomCode(roomCode)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 회의실입니다"));
+        return participantRepository.countActiveParticipantsByRoomId(room.getId());
+    }
+
     @Transactional(readOnly = true)
     public Optional<RoomInfoDto> getRoomInfoDto(String roomCode) {
         try {
@@ -115,41 +119,22 @@ public class RoomService {
         RoomEntity room = roomRepository.findByRoomCode(request.getRoomCode())
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 회의실입니다"));
 
-        // 2. 참여 권한 확인
-        validateJoinPermission(room, request);
-
-        // 3. 참여자 수 확인
+        // 2. 참여자 수 확인
         Long currentParticipants = participantRepository.countActiveParticipantsByRoomId(room.getId());
         if (currentParticipants >= room.getMaxParticipants()) {
             throw new IllegalArgumentException("회의실 정원이 초과되었습니다");
         }
 
-        // 4. 기존 참여자 확인 (재입장 방지)
-        if (!request.getIsGuest() && request.getUserId() != null) {
-            Optional<Participant> existingParticipant = participantRepository
-                    .findActiveParticipantByRoomIdAndUserId(room.getId(), request.getUserId());
-            if (existingParticipant.isPresent()) {
-                throw new IllegalArgumentException("이미 회의실에 참여 중입니다");
-            }
-        }
-
-        // 5. 참여자 정보 저장
+        // 3. 참여자 정보 저장 (게스트로 간주)
         Participant participant = createParticipant(room, request);
         participant = participantRepository.save(participant);
 
-        // 6. LiveKit 토큰 생성
-        String token = liveKitService.generateToken(
-                room.getRoomCode(),
-                request.getParticipantName(),
-                request.getIsGuest() ? null : request.getUserId()
-        );
-
+        // 4. 참여자 정보만 반환 (LiveKit 토큰은 컨트롤러에서 처리)
         return RoomJoinResponseDto.builder()
-                .token(token)
                 .roomName(room.getTitle())
                 .participantName(request.getParticipantName())
-                .isGuest(request.getIsGuest())
                 .participantId(participant.getId())
+                .profileImageUrl(request.getProfileImageUrl())
                 .build();
     }
 
@@ -292,35 +277,14 @@ public class RoomService {
         return sb.toString();
     }
 
-    private void validateJoinPermission(RoomEntity room, RoomJoinRequestDto request) {
-        if (!room.getIsOpenToEveryone() && request.getIsGuest()) {
-            throw new IllegalArgumentException("이 회의실은 회원만 참여할 수 있습니다");
-        }
-
-        if (!request.getIsGuest() && request.getUserId() == null) {
-            throw new IllegalArgumentException("올바르지 않은 사용자 정보입니다");
-        }
-
-        if (!request.getIsGuest() && request.getUserId() != null) {
-            boolean userExists = userRepository.existsById(request.getUserId());
-            if (!userExists) {
-                throw new IllegalArgumentException("존재하지 않는 사용자입니다");
-            }
-        }
-    }
-
     private Participant createParticipant(RoomEntity room, RoomJoinRequestDto request) {
         Participant participant = new Participant();
         participant.setRoom(room);
         participant.setJoinedAt(LocalDateTime.now());
 
-        if (request.getIsGuest()) {
-            participant.setGuestName(request.getParticipantName());  // 게스트 이름
-            participant.setUserId(null);                              // userId는 null
-        } else {
-            participant.setUserId(request.getUserId());               // ✅ users 테이블의 ID
-            participant.setGuestName(null);                           // 게스트 이름은 null
-        }
+        // 항상 게스트로 처리
+        participant.setGuestName(request.getParticipantName());  // 게스트 이름
+        participant.setUserId(null);                              // userId는 null
 
         return participant;
     }

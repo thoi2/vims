@@ -10,6 +10,6 @@ public class RoomJoinResponseDto {
     private String token;
     private String roomName;
     private String participantName;
-    private Boolean isGuest;
     private Long participantId;
+    private String profileImageUrl;
 }

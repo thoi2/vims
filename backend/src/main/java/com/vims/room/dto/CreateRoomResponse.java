@@ -17,13 +17,13 @@ public class CreateRoomResponse {
     private String title;
     private String description;
     private Long hostUserId;  // ✅ Integer → Long으로 변경
-    private Long courseId;
     private Integer maxParticipants;
     private Boolean isRecordingEnabled;
     private Boolean isOpenToEveryone;  // ✅ 추가
     private LocalDateTime scheduledStartTime;  // ✅ 추가
     private LocalDateTime scheduledEndTime;    // ✅ 추가
     private LocalDateTime createdAt;
+    private String profileImageUrl;
 
     // ✅ 간단한 생성자도 추가
     public CreateRoomResponse(Long id, String roomCode, String title, String description,
