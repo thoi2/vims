@@ -108,4 +108,9 @@ public class User implements UserDetails {
     public void updateUserName(String username){
         this.username = username;
     }
+
+    // 프로필 이미지 업데이트
+    public void updateProfileImage(String profileImageUrl) {
+        this.profileImageUrl = profileImageUrl;
+    }
 } 

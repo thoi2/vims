@@ -4,6 +4,7 @@ import com.vims.user.config.JwtTokenProvider;
 import com.vims.user.dto.*;
 import com.vims.user.service.UserService;
 import com.vims.user.service.EmailService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -12,10 +13,6 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.http.ResponseCookie;
-import com.vims.user.entity.User;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import com.vims.user.dto.DeleteUserRequest;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -78,6 +75,8 @@ public class AuthController {
             return ResponseEntity.ok()
                     .header("Set-Cookie", accessTokenCookie.toString())
                     .header("Set-Cookie", refreshTokenCookie.toString())
+                    .header("Authorization", "Bearer " + accessToken)   // accessToken을 Authorization 헤더로 추가
+                    .header("X-Refresh-Token", refreshToken)
                     .body(response);
 
         } catch (IllegalArgumentException | UsernameNotFoundException e) {
@@ -98,86 +97,38 @@ public class AuthController {
     public ResponseEntity<?> verifyCode(@RequestParam String email, @RequestParam String code) {
         boolean result = emailService.verifyCode(email, code);
         if (result) {
-
             return ResponseEntity.ok().build();
         } else {
             return ResponseEntity.badRequest().body("인증코드가 일치하지 않습니다.");
         }
     }
 
-    //비밀번호 교체 용 이메일 코드 전송
-    @PostMapping("/send-code/password/change")
-    public ResponseEntity<?> passwordChangeCode(@RequestParam String email){
-        emailService.sendCodeForPasswordChange(email);
-        return ResponseEntity.ok().build();
+    //로그아웃
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(HttpServletResponse response) {
+
+        // 쿠키 만료시켜 제거 (로그인 때와 동일한 쿠키명과 경로, SameSite 설정)
+        ResponseCookie deleteAccessTokenCookie = ResponseCookie.from("accessToken", "")
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .maxAge(0) // 즉시 만료
+                .sameSite("None")
+                .build();
+
+        ResponseCookie deleteRefreshTokenCookie = ResponseCookie.from("refreshToken", "")
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .maxAge(0)
+                .sameSite("None")
+                .build();
+
+        // 응답 헤더에 쿠키 삭제용 Set-Cookie 헤더 설정
+        response.addHeader("Set-Cookie", deleteAccessTokenCookie.toString());
+        response.addHeader("Set-Cookie", deleteRefreshTokenCookie.toString());
+
+        return ResponseEntity.noContent().build();
     }
-
-    //비밀번호 교체 용 이메일 코드 일치여부확인
-    @PostMapping("/verify-code/password/change")
-    public ResponseEntity<?> verifyCodeForPasswordChange(@RequestParam String email, @RequestParam String code){
-        boolean result = emailService.verifyCode(email, code);
-        if (result) {
-            return ResponseEntity.ok().build();
-        } else {
-            return ResponseEntity.badRequest().body("인증코드가 일치하지 않습니다.");
-        }
-    }
-
-    //비밀번호 교체
-    @PutMapping("/me/password/change")
-    public ResponseEntity<?> passwordChange(@RequestBody PasswordChange request) {
-        // 1. 비밀번호 일치 확인
-        if (!request.getNewPassword().equals(request.getNewPasswordConfirm())) {
-            return ResponseEntity.badRequest().body("비밀번호가 일치하지 않습니다.");
-        }
-        // 2. 인증코드 확인
-        boolean codeValid = emailService.verifyCode(request.getEmail(), request.getCode());
-        if (!codeValid) {
-            return ResponseEntity.badRequest().body("인증코드가 일치하지 않습니다.");
-        }
-        // 3. 비밀번호 변경
-        try {
-            userService.passwordChange(request.getEmail(), request.getNewPassword());
-            return ResponseEntity.ok().build();
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
-    }
-
-    //유저명 변경
-    @PutMapping("/me/username/change")
-    public ResponseEntity<?> userNameChange(
-            @AuthenticationPrincipal User user,
-            @RequestBody UserNameChange request
-    ) {
-        Long userId = user.getId();
-        User foundUser = userService.findById(userId);
-
-        if (!userService.checkPassword(foundUser, request.getPassword())) {
-            return ResponseEntity.badRequest().body("비밀번호가 일치하지 않습니다.");
-        }
-        userService.userNameChangeById(request.getUserName(), userId);
-        return ResponseEntity.ok().build();
-    }
-
-    //탈퇴
-    @PostMapping("/me/delete")
-    public ResponseEntity<?> deleteUser(@AuthenticationPrincipal User user, @RequestBody DeleteUserRequest request) {
-        Long userId = user.getId();
-        User foundUser = userService.findById(userId);
-        if (!userService.checkPassword(foundUser, request.getPassword())) {
-            return ResponseEntity.badRequest().body("비밀번호가 일치하지 않습니다.");
-        }
-        userService.deleteUserWithPasswordCheck(userId, request.getPassword());
-        return ResponseEntity.ok("회원탈퇴가 완료되었습니다.");
-    }
-
-
-    //일관된 에러 처리용 핸들러
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<?> handleIllegalArgument(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(e.getMessage());
-    }
-
 
 }
