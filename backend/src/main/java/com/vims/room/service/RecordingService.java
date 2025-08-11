@@ -2,13 +2,17 @@ package com.vims.room.service;
 
 import com.vims.room.dto.RecordingListResponse;
 import com.vims.room.dto.RecordingResponse;
+import com.vims.room.dto.RecordingCommentResponse;
 import com.vims.room.entity.Recording;
+import com.vims.room.entity.RecordingComment;
 import com.vims.room.repository.RecordingRepository;
+import com.vims.room.repository.RecordingCommentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -20,6 +24,7 @@ import java.util.stream.Collectors;
 public class RecordingService {
 
     private final RecordingRepository recordingRepository;
+    private final RecordingCommentRepository recordingCommentRepository;
 
 
 
@@ -63,6 +68,125 @@ public class RecordingService {
         } catch (Exception e) {
             log.error("사용자 {}가 참여한 방의 녹화 영상 조회 실패", userId, e);
             throw new RuntimeException("참여한 방의 녹화 영상 목록 조회에 실패했습니다.", e);
+        }
+    }
+
+    /**
+     * 특정 녹화 영상의 댓글들을 조회 (쿼리 기반으로 효율적 처리)
+     */
+    public List<RecordingCommentResponse> getRecordingComments(Long recordingId) {
+        
+        try {
+            // 데이터베이스 레벨에서 필터링 및 정렬 처리
+            List<RecordingComment> comments = recordingCommentRepository.findByRecordingIdAndNotDeleted(recordingId);
+            
+            // 엔티티를 DTO로 변환
+            return comments.stream()
+                    .map(RecordingCommentResponse::from)
+                    .collect(Collectors.toList());
+            
+        } catch (Exception e) {
+            log.error("녹화 영상 {} 댓글 조회 실패", recordingId, e);
+            throw new RuntimeException("댓글 조회에 실패했습니다.", e);
+        }
+    }
+
+    /**
+     * 특정 댓글의 대댓글들을 조회
+     */
+    public List<RecordingCommentResponse> getRecordingCommentReplies(Long parentCommentId) {
+        log.info("댓글 {} 대댓글 조회 시작", parentCommentId);
+        
+        try {
+            // 데이터베이스 레벨에서 대댓글 조회
+            List<RecordingComment> replies = recordingCommentRepository.findRepliesByParentCommentId(parentCommentId);
+            
+            // 엔티티를 DTO로 변환
+            return replies.stream()
+                    .map(RecordingCommentResponse::from)
+                    .collect(Collectors.toList());
+            
+        } catch (Exception e) {
+            log.error("댓글 {} 대댓글 조회 실패", parentCommentId, e);
+            throw new RuntimeException("대댓글 조회에 실패했습니다.", e);
+        }
+    }
+
+    /**
+     * 녹화 영상에 댓글 작성
+     */
+    @Transactional
+    public RecordingCommentResponse createRecordingComment(Long recordingId, String content, Long writerId) {
+        log.info("녹화 영상 {} 댓글 작성 시작, 작성자: {}", recordingId, writerId);
+        
+        try {
+            // 녹화 영상 존재 여부 확인
+            Recording recording = recordingRepository.findById(recordingId)
+                    .orElseThrow(() -> new RuntimeException("존재하지 않는 녹화 영상입니다."));
+            
+            // TODO: 사용자 존재 여부 확인 (User 엔티티 조회)
+            // User writer = userRepository.findById(writerId)
+            //     .orElseThrow(() -> new RuntimeException("존재하지 않는 사용자입니다."));
+            
+            // 댓글 엔티티 생성
+            RecordingComment comment = new RecordingComment();
+            comment.setContent(content);
+            comment.setRecording(recording);
+            // comment.setWriter(writer); // TODO: User 엔티티 설정
+            comment.setCreatedAt(LocalDateTime.now());
+            comment.setDeleted(false);
+            
+            // 댓글 저장
+            RecordingComment savedComment = recordingCommentRepository.save(comment);
+            
+            log.info("댓글 작성 완료: {}", savedComment.getId());
+            return RecordingCommentResponse.from(savedComment);
+            
+        } catch (Exception e) {
+            log.error("녹화 영상 {} 댓글 작성 실패", recordingId, e);
+            throw new RuntimeException("댓글 작성에 실패했습니다.", e);
+        }
+    }
+
+    /**
+     * 댓글에 대댓글 작성
+     */
+    @Transactional
+    public RecordingCommentResponse createRecordingCommentReply(Long parentCommentId, String content, Long writerId) {
+        log.info("댓글 {} 대댓글 작성 시작, 작성자: {}", parentCommentId, writerId);
+        
+        try {
+            // 부모 댓글 존재 여부 확인
+            RecordingComment parentComment = recordingCommentRepository.findById(parentCommentId)
+                    .orElseThrow(() -> new RuntimeException("존재하지 않는 댓글입니다."));
+            
+            // 부모 댓글이 삭제된 댓글인지 확인
+            if (parentComment.getDeleted()) {
+                throw new RuntimeException("삭제된 댓글에는 답글을 작성할 수 없습니다.");
+            }
+            
+            // TODO: 사용자 존재 여부 확인
+            // User writer = userRepository.findById(writerId)
+            //     .orElseThrow(() -> new RuntimeException("존재하지 않는 사용자입니다."));
+            
+            // 대댓글 엔티티 생성
+            RecordingComment reply = new RecordingComment();
+            reply.setContent(content);
+            reply.setRecording(parentComment.getRecording());
+            reply.setParentComment(parentComment);
+            // reply.setWriter(writer); // TODO: User 엔티티 설정
+            reply.setCreatedAt(LocalDateTime.now());
+            reply.setDeleted(false);
+            
+            // 대댓글 저장
+            RecordingComment savedReply = recordingCommentRepository.save(reply);
+            
+            log.info("대댓글 작성 완료: {}", savedReply.getId());
+            return RecordingCommentResponse.from(savedReply);
+            
+        } catch (Exception e) {
+            log.error("댓글 {} 대댓글 작성 실패", parentCommentId, e);
+            throw new RuntimeException("대댓글 작성에 실패했습니다.", e);
         }
     }
 
