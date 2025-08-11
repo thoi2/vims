@@ -14,8 +14,7 @@ spring:
             scope:
               - email
               - profile
-            redirect:
-              uri: "${GOOGLE_REDIRECT_URI}" # 리다이렉트 URI (백엔드 엔드포인트와 일치)
+            redirect-uri: "${GOOGLE_REDIRECT_URI}" # 리다이렉트 URI (백엔드 엔드포인트와 일치)
   
   # WebSocket Configuration
   websocket:
@@ -64,8 +63,8 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: vimsA502@gmail.com
-    password: bmhi vdfp xedj mmxb
+    username: svims502@gmail.com
+    password: bvkw itte sann usgs
     properties:
       mail:
         smtp:
@@ -92,6 +91,7 @@ livekit:
   api:
     key: ${LIVEKIT_API_KEY}
     secret: ${LIVEKIT_API_SECRET}
+  base-url: ${LIVEKIT_BASE_URL:http://127.0.0.1:7880}
 
 # Actuator for health checks
 management:
@@ -149,3 +149,8 @@ app:
     region: ${AWS_REGION:ap-northeast-2}
     accessKey: ${AWS_ACCESS_KEY:}      # IAM Role 쓰면 비워둬도 됨
     secretKey: ${AWS_SECRET_KEY:}
+
+# OpenVidu Server REST API 접속 설정
+openvidu:
+  base-url: "http://127.0.0.1:7880"
+  secret: ${OPENVIDU_SECRET}

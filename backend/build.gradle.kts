@@ -74,6 +74,12 @@ dependencies {
 
 	// Jakarta Annotations
     implementation("jakarta.annotation:jakarta.annotation-api")
+
+	// LiveKit Java/Kotlin SDK — egress 권한(RoomRecord 등) 포함된 최신 버전 권장
+    implementation("io.livekit:livekit-server:0.10.0")
+
+    // Kotlin stdlib (SDK가 Kotlin이라 필요)
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:1.9.24")
 }
 
 tasks.withType<Test> {

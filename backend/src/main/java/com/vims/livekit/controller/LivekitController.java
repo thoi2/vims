@@ -10,14 +10,19 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.vims.livekit.service.LiveKitEgressService;
 import com.vims.livekit.service.RecordingProcessorService;
+
 import io.livekit.server.AccessToken;
 import io.livekit.server.RoomJoin;
 import io.livekit.server.RoomName;
 import io.livekit.server.WebhookReceiver;
 import livekit.LivekitWebhook.WebhookEvent;
 
+import lombok.RequiredArgsConstructor; 
+
 @RestController
+@RequiredArgsConstructor
 public class LivekitController {
 
 	@Value("${livekit.api.key}")
@@ -27,10 +32,7 @@ public class LivekitController {
 	private String LIVEKIT_API_SECRET;
 
 	private final RecordingProcessorService processorService;
-
-	public LivekitController(RecordingProcessorService processorService) {
-		this.processorService = processorService;
-	}
+	private final LiveKitEgressService egressService;
 
 	/**
 	 * @param params JSON object with roomName and participantName
@@ -78,6 +80,29 @@ public class LivekitController {
             System.err.println("Error validating webhook event: " + e.getMessage());
         }
         return ResponseEntity.ok("ok");
+    }
+
+	/** 녹화 시작(발화자 자동 포커스) */
+    @PostMapping("/egress/start")
+    public ResponseEntity<Map<String, String>> startRecording(@RequestBody Map<String, String> params) {
+        String roomName = params.get("roomName");
+        if (roomName == null) {
+            return ResponseEntity.badRequest().body(Map.of("errorMessage", "roomName is required"));
+        }
+        String prefix = params.getOrDefault("filepathPrefix", "vims/" + roomName + "-" + System.currentTimeMillis() + ".mp4");
+        String egressId = egressService.startRoomComposite(roomName, prefix);
+        return ResponseEntity.ok(Map.of("egressId", egressId));
+    }
+
+    /** 녹화 중지 */
+    @PostMapping("/egress/stop")
+    public ResponseEntity<Map<String, String>> stopRecording(@RequestBody Map<String, String> params) {
+        String egressId = params.get("egressId");
+        if (egressId == null) {
+            return ResponseEntity.badRequest().body(Map.of("errorMessage", "egressId is required"));
+        }
+        String stopped = egressService.stopEgress(egressId);
+        return ResponseEntity.ok(Map.of("egressId", stopped, "stopped", "true"));
     }
 
 }
