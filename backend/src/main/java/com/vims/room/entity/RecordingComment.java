@@ -24,7 +24,7 @@ public class RecordingComment {
     private Recording recording;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "parent_comment_id")
+    @JoinColumn(name = "parent_comment_id", nullable = true, referencedColumnName = "comment_id")
     private RecordingComment parentComment;
 
     @ManyToOne(fetch = FetchType.LAZY)
