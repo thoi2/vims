@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -26,6 +28,8 @@ public class NotificationService {
                 .type(type)
                 .message(message)
                 .payload(payload)
+                .createdAt(LocalDateTime.now())
+                .isRead(false)
                 .build();
         repository.save(n); //영속화 유실 방지
 
@@ -45,14 +49,16 @@ public class NotificationService {
     }
 
     public Map<String, Object> mapDto(Notification n) {
-        return Map.of(
-                "id", n.getId(),
-                "type", n.getType(),
-                "message", n.getMessage(),
-                "payload", n.getPayload(),
-                "createdAt", n.getCreatedAt(),
-                "isRead", n.isRead()
-        );
+        Map<String, Object> dto = new LinkedHashMap<>();
+        dto.put("id", n.getId());
+        dto.put("userId",   n.getUserId());
+        dto.put("type",     n.getType() != null ? n.getType().name() : null);
+        dto.put("message",  n.getMessage());           // null 허용
+        dto.put("createdAt",n.getCreatedAt());         // null 가능성 대비
+        dto.put("payload",  n.getPayload());           // null 허용
+        dto.put("isRead",   n.isRead());
+        return dto;
+
     }
 
 }

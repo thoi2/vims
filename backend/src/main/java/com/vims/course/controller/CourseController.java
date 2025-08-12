@@ -71,7 +71,8 @@ public class CourseController {
         }
         
         try {
-            courseService.joinCourseWithCode(request.getCourseId(), request.getCode(), user.getId());
+            //알람 발송을 위해 instructorid 도 함께 전달
+            courseService.joinCourseWithCode(request.getCourseId(), request.getCode(), request.getInstructorId(),user.getId(),user.getUsername());
             return ResponseEntity.ok().build();
         } catch (IllegalArgumentException e) {
             String message = e.getMessage();

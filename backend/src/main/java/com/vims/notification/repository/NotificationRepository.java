@@ -15,7 +15,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Query(
             value = "SELECT * FROM notifications " +
                     "WHERE user_id = :userId " +
-                    "  AND id > :afterId  AND is_read = true " +
+                    "  AND id > :afterId  AND is_read = false " +
                     "ORDER BY id ASC " +
                     "LIMIT :limit ",
             nativeQuery = true
@@ -25,8 +25,14 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
             @Param("afterId") Long afterId,
             @Param("limit") Integer limit);
 
-    // 3) 뱃지: 안 읽은 개수
-    long countByUserIdAndIsReadFalse(Long userId);
+    // 3) 미읽음 개수 (배지 동기화용)
+    @Query("""
+        select count(n)
+          from Notification n
+         where n.userId = :userId
+           and n.isRead = false
+    """)
+    long countUnread(@Param("userId") Long userId);
 
     // 4) 개별 읽음 처리
     // Modifying 해당 쿼리가 select가 아닌 데이터 변경 쿼리임을 알림
