@@ -6,6 +6,7 @@ import io.livekit.server.AccessToken;
 import io.livekit.server.RoomName;
 import io.livekit.server.RoomRecord;   // roomRecord 권한
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
@@ -14,6 +15,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class LiveKitEgressService {
 
     @Value("${livekit.api.key}")
@@ -37,16 +39,23 @@ public class LiveKitEgressService {
         return "Bearer " + token.toJwt();
     }
 
-    /** 발화자 자동 포커스 녹화 시작 (layout='speaker') */
-    public String startRoomComposite(String roomName, String optionalFilepathPrefix) {
+    /** 발화자 자동 포커스 녹화 시작 (사용자 정의 파일 경로 지원) */
+    public String startRoomComposite(String roomName, String customFilePath) {
+        
+        log.info("🎬 LiveKit Egress 시작 - roomName: {}, filePath: {}", roomName, customFilePath);
+        
+        // 사용자가 지정한 파일 경로 사용 (Controller에서 전달받음)
+        String finalFilePath = (customFilePath != null && !customFilePath.trim().isEmpty()) 
+            ? customFilePath 
+            : "vims/recordings/{room_name}-{time}.mp4"; // 기본값
+        
         StartRoomCompositeReq req = StartRoomCompositeReq.builder()
             .room_name(roomName)
             .layout("speaker") // 기본값: 화자 중심 자동 전환
             .file_outputs(StartRoomCompositeReq.Outputs.builder()
                 .encoded_file_outputs(List.of(
                     StartRoomCompositeReq.FileOutput.builder()
-                        // 원하는 경로 지정
-                        .filepath("vims/recordings/{room_name}-{time}.mp4")
+                        .filepath(finalFilePath) // 사용자 정의 파일 경로
                         .build()))
                 .build())
             .build();
@@ -56,14 +65,31 @@ public class LiveKitEgressService {
         hdr.set("Authorization", createEgressBearer(roomName));
 
         HttpEntity<StartRoomCompositeReq> entity = new HttpEntity<>(req, hdr);
-        ResponseEntity<StartResp> res = restTemplate.exchange(
-                baseUrl + "/twirp/livekit.Egress/StartRoomCompositeEgress",
-                HttpMethod.POST, entity, StartResp.class);
+        
+        try {
+            log.info("LiveKit Egress API 호출: {}/twirp/livekit.Egress/StartRoomCompositeEgress", baseUrl);
+            log.info("요청 데이터: roomName={}, layout={}, filepath={}", 
+                req.getRoom_name(), req.getLayout(), finalFilePath);
+            
+            ResponseEntity<StartResp> res = restTemplate.exchange(
+                    baseUrl + "/twirp/livekit.Egress/StartRoomCompositeEgress",
+                    HttpMethod.POST, entity, StartResp.class);
 
-        if (!res.getStatusCode().is2xxSuccessful() || res.getBody() == null) {
-            throw new RuntimeException("Egress start failed: " + res.getStatusCode());
+            if (!res.getStatusCode().is2xxSuccessful() || res.getBody() == null) {
+                String errorMsg = "Egress start failed: " + res.getStatusCode();
+                log.error("❌ {}", errorMsg);
+                throw new RuntimeException(errorMsg);
+            }
+            
+            String egressId = res.getBody().getEgress_id();
+            log.info("✅ LiveKit Egress 시작 성공 - egressId: {}", egressId);
+            
+            return egressId;
+            
+        } catch (Exception e) {
+            log.error("❌ LiveKit Egress 시작 실패: {}", e.getMessage(), e);
+            throw new RuntimeException("LiveKit Egress 시작 실패: " + e.getMessage(), e);
         }
-        return res.getBody().getEgress_id();
     }
 
     /** 녹화 중지 */

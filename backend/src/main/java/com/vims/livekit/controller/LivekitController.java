@@ -1,7 +1,10 @@
 package com.vims.livekit.controller;
 
 import java.util.Map;
+import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
+import java.time.format.DateTimeFormatter;
+import java.time.LocalDateTime;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
@@ -19,11 +22,13 @@ import io.livekit.server.RoomName;
 import io.livekit.server.WebhookReceiver;
 import livekit.LivekitWebhook.WebhookEvent;
 
-import lombok.RequiredArgsConstructor; 
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/livekit")
+@Slf4j
 public class LivekitController {
 
 	@Value("${livekit.api.key}")
@@ -58,13 +63,43 @@ public class LivekitController {
 	/** 녹화 시작(발화자 자동 포커스) */
     @PostMapping("/egress/start")
     public ResponseEntity<Map<String, String>> startRecording(@RequestBody Map<String, String> params) {
-        String roomName = params.get("roomName");
-        if (roomName == null) {
+        String roomCode = params.get("roomName");    // roomCode (Q3GSF4)
+        String roomTitle = params.get("roomTitle");  // roomTitle (실제 방 제목)
+        
+        if (roomCode == null) {
             return ResponseEntity.badRequest().body(Map.of("errorMessage", "roomName is required"));
         }
-        String prefix = params.getOrDefault("filepathPrefix", "vims/" + roomName + "-" + System.currentTimeMillis() + ".mp4");
-        String egressId = egressService.startRoomComposite(roomName, prefix);
-        return ResponseEntity.ok(Map.of("egressId", egressId));
+
+        try {
+            log.info("🎬 녹화 시작 요청 - roomCode: {}, roomTitle: {}", roomCode, roomTitle);
+
+            // 🆕 파일명 생성: "roomTitle_YYYYMMDD_HHMMSS.mp4"
+            String fileName = generateRecordingFileName(roomTitle, roomCode);
+            String filePath = "vims/recordings/" + fileName;
+            
+            log.info("📁 생성된 파일명: {}", fileName);
+            log.info("📂 저장 경로: {}", filePath);
+            
+            // LiveKit Egress 서비스로 녹화 시작
+            String egressId = egressService.startRoomComposite(roomCode, filePath);
+            
+            // 응답 데이터 구성
+            Map<String, String> result = new HashMap<>();
+            result.put("egressId", egressId);
+            result.put("fileName", fileName);
+            result.put("filePath", filePath);
+            result.put("roomCode", roomCode);
+            result.put("roomTitle", roomTitle);
+            
+            log.info("✅ 녹화 시작 성공 - egressId: {}, fileName: {}", egressId, fileName);
+            
+            return ResponseEntity.ok(result);
+            
+        } catch (Exception e) {
+            log.error("❌ 녹화 시작 실패: {}", e.getMessage(), e);
+            return ResponseEntity.internalServerError()
+                .body(Map.of("errorMessage", "녹화 시작에 실패했습니다: " + e.getMessage()));
+        }
     }
 
     /** 녹화 중지 */
@@ -76,6 +111,51 @@ public class LivekitController {
         }
         String stopped = egressService.stopEgress(egressId);
         return ResponseEntity.ok(Map.of("egressId", stopped, "stopped", "true"));
+    }
+
+    // 🆕 녹화 파일명 생성 함수
+    private String generateRecordingFileName(String roomTitle, String roomCode) {
+        // 현재 날짜/시간 생성
+        LocalDateTime now = LocalDateTime.now();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
+        String timestamp = now.format(formatter);
+        
+        // 방 제목에서 파일명에 사용할 수 없는 문자 제거
+        String sanitizedTitle = sanitizeFileName(roomTitle);
+        
+        // 파일명 형식: "방제목_YYYYMMDD_HHMMSS.mp4"
+        // 예: "팀미팅_20241219_143022.mp4"
+        return sanitizedTitle + "_" + timestamp + ".mp4";
+    }
+
+    // 🆕 파일명에서 특수문자 제거
+    private String sanitizeFileName(String fileName) {
+        if (fileName == null || fileName.trim().isEmpty()) {
+            return "Recording";
+        }
+        
+        // 파일명에 사용할 수 없는 문자들을 언더스코어로 대체
+        // Windows/Linux/Mac에서 사용할 수 없는 문자: < > : " | ? * / \
+        String sanitized = fileName
+            .replaceAll("[<>:\"/|?*\\\\]", "_")  // 특수문자를 _ 로 대체
+            .replaceAll("\\s+", "_")             // 공백을 _ 로 대체
+            .replaceAll("_{2,}", "_")            // 연속된 _ 를 하나로 축약
+            .trim();
+        
+        // 앞뒤 언더스코어 제거
+        sanitized = sanitized.replaceAll("^_+|_+$", "");
+        
+        // 길이 제한 (최대 50자)
+        if (sanitized.length() > 50) {
+            sanitized = sanitized.substring(0, 50);
+        }
+        
+        // 빈 문자열이면 기본값
+        if (sanitized.isEmpty()) {
+            sanitized = "Recording";
+        }
+        
+        return sanitized;
     }
 
 }
