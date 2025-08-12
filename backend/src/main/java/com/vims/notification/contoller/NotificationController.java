@@ -6,6 +6,7 @@ import com.vims.notification.repository.EmitterRepository;
 import com.vims.notification.service.NotificationService;
 import com.vims.user.entity.User;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,6 +22,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/notifications")
 @RequiredArgsConstructor
+@Slf4j
 public class NotificationController {
 
     private final NotificationService notificationService;
@@ -36,6 +38,7 @@ public class NotificationController {
         if (me==null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED); // 게스트 차단 (게스트를 알람을 안보냄)
         }
+        log.info("User: " + me.getUsername() + ", request steram, lastEventId: " + lastEventId);
         long lastId = 0L;
         if (lastEventId!=null && !lastEventId.isBlank()) {
             try{
@@ -49,6 +52,7 @@ public class NotificationController {
             //2) 백로그 (기존에 읽지 않은 알람) 보여주기
             List<Notification> backlog = notificationService.findBacklog(me.getId(), lastId, 200);
             for(Notification n : backlog){
+                System.out.println(n);
                 emitter.send(SseEmitter.event()
                         .id(String.valueOf(n.getId()))
                         .name(String.valueOf(n.getType()))

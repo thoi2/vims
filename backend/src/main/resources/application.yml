@@ -47,6 +47,7 @@ spring:
       hibernate:
         format_sql: true
         use_sql_comments: true
+    open-in-view: false #SSE 때문에 설정
   
   # Redis Configuration for session management
   data:

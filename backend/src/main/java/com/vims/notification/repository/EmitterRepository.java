@@ -1,6 +1,7 @@
 package com.vims.notification.repository;
 
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -57,6 +58,18 @@ public class EmitterRepository {
                 remove(userId, emitter);
             }
 
+        }
+    }
+    @Scheduled(fixedDelay = 20000)
+    public void keepAlive() {
+        for (var entry : emitters.entrySet()) {
+            for (SseEmitter emitter : entry.getValue()) {
+                try {
+                    emitter.send(SseEmitter.event().name("ping").comment("keepalive"));
+                } catch (Exception e) {
+                    remove(entry.getKey(), emitter);
+                }
+            }
         }
     }
 
