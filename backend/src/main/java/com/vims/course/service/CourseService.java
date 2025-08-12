@@ -6,6 +6,7 @@ import com.vims.course.dto.CreateCourseRequest;
 import com.vims.course.entity.Course;
 import com.vims.course.entity.CourseSchedule;
 import com.vims.course.repository.CourseRepository;
+import com.vims.notification.event.EnrollmentCreatedEvent;
 import com.vims.user.entity.User;
 import com.vims.user.service.EmailService;
 import com.vims.user.service.UserService;
@@ -13,6 +14,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +33,8 @@ public class CourseService {
     private final CourseRepository courseRepository;
     private final UserService userService;
     private final EmailService emailService;
+    private final ApplicationEventPublisher eventPublisher;
+
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -171,7 +175,7 @@ public class CourseService {
 
     // 참여 코드 검증 후 수강생 등록 (코드 검증 필수)
     @Transactional
-    public void joinCourseWithCode(Long courseId, String providedCode, Long userId) {
+    public void joinCourseWithCode(Long courseId, String providedCode,Long instructorId, Long userId,String username ) {
         // 코스 존재 확인 및 코드 검증
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 코스입니다."));
@@ -197,6 +201,11 @@ public class CourseService {
                 .setParameter(1, courseId)
                 .setParameter(2, userId)
                 .executeUpdate();
+
+        //이벤트 발송
+        eventPublisher.publishEvent(new EnrollmentCreatedEvent(instructorId,courseId,course.getTitle(),username));
+
+
     }
 
     // 수강신청 삭제 (수강 탈퇴)

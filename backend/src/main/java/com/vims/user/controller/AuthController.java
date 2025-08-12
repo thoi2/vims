@@ -27,9 +27,9 @@ public class AuthController {
     // 회원가입
     @PostMapping("/signup")
     public ResponseEntity<?> signup(@Valid @RequestBody SignupRequest request) {
-        if (!emailService.isEmailVerified(request.getEmail())) {
-            return ResponseEntity.status(403).body(null); // 또는 적절한 메시지
-        }
+//        if (!emailService.isEmailVerified(request.getEmail())) {
+//            return ResponseEntity.status(403).body(null); // 또는 적절한 메시지
+//        }
         try {
             UserDto user = userService.signup(request);
             emailService.clearEmailVerification(user.getEmail());
