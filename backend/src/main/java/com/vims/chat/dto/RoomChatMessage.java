@@ -14,12 +14,5 @@ public class RoomChatMessage {
     private Long senderId;
     private String senderName;
     private String content;
-    private MessageType type;
     private LocalDateTime timestamp;
-    
-    public enum MessageType {
-        CHAT,
-        JOIN,
-        LEAVE
-    }
 }
