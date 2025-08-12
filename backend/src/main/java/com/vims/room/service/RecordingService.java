@@ -7,10 +7,14 @@ import com.vims.room.entity.Recording;
 import com.vims.room.entity.RecordingComment;
 import com.vims.room.repository.RecordingRepository;
 import com.vims.room.repository.RecordingCommentRepository;
+import com.vims.user.entity.User;
+import com.vims.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -25,6 +29,10 @@ public class RecordingService {
 
     private final RecordingRepository recordingRepository;
     private final RecordingCommentRepository recordingCommentRepository;
+    private final UserRepository userRepository;
+    
+    @PersistenceContext
+    private EntityManager entityManager;
 
 
 
@@ -56,12 +64,23 @@ public class RecordingService {
      * 사용자가 참여한 모든 방의 녹화 영상 조회
      */
     public RecordingListResponse getParticipantRecordings(Long userId) {
+        log.info("사용자 {}가 참여한 방의 녹화 영상 조회 시작", userId);
         
         try {
-            List<Recording> recordings = recordingRepository.findByParticipantUserId(userId);            
+            List<Recording> recordings = recordingRepository.findByParticipantUserId(userId);
+            log.info("조회된 녹화 영상 개수: {}", recordings.size());
+            
+            // 디버깅용 상세 로그
+            for (Recording recording : recordings) {
+                log.info("녹화 영상 정보: id={}, filePath={}, startedAt={}", 
+                        recording.getId(), recording.getFilePath(), recording.getStartedAt());
+            }
+            
             List<RecordingResponse> recordingResponses = recordings.stream()
                     .map(RecordingResponse::from)
                     .collect(Collectors.toList());
+            
+            log.info("변환된 응답 객체 개수: {}", recordingResponses.size());
             
             return RecordingListResponse.of(recordingResponses);
             
@@ -120,19 +139,17 @@ public class RecordingService {
         log.info("녹화 영상 {} 댓글 작성 시작, 작성자: {}", recordingId, writerId);
         
         try {
-            // 녹화 영상 존재 여부 확인
             Recording recording = recordingRepository.findById(recordingId)
-                    .orElseThrow(() -> new RuntimeException("존재하지 않는 녹화 영상입니다."));
+                   .orElseThrow(() -> new RuntimeException("존재하지 않는 녹화 영상입니다."));
             
-            // TODO: 사용자 존재 여부 확인 (User 엔티티 조회)
-            // User writer = userRepository.findById(writerId)
-            //     .orElseThrow(() -> new RuntimeException("존재하지 않는 사용자입니다."));
+            User writer = userRepository.findById(writerId)
+                    .orElseThrow(() -> new RuntimeException("존재하지 않는 사용자입니다."));
             
             // 댓글 엔티티 생성
             RecordingComment comment = new RecordingComment();
             comment.setContent(content);
             comment.setRecording(recording);
-            // comment.setWriter(writer); // TODO: User 엔티티 설정
+            comment.setWriter(writer);
             comment.setCreatedAt(LocalDateTime.now());
             comment.setDeleted(false);
             
@@ -160,26 +177,48 @@ public class RecordingService {
             RecordingComment parentComment = recordingCommentRepository.findById(parentCommentId)
                     .orElseThrow(() -> new RuntimeException("존재하지 않는 댓글입니다."));
             
+            // 부모 댓글을 명시적으로 영속성 컨텍스트에 저장
+            log.info("부모 댓글 조회 완료: id={}, content={}", parentComment.getId(), parentComment.getContent());
+            
             // 부모 댓글이 삭제된 댓글인지 확인
             if (parentComment.getDeleted()) {
                 throw new RuntimeException("삭제된 댓글에는 답글을 작성할 수 없습니다.");
             }
             
-            // TODO: 사용자 존재 여부 확인
-            // User writer = userRepository.findById(writerId)
-            //     .orElseThrow(() -> new RuntimeException("존재하지 않는 사용자입니다."));
+            // 사용자 존재 여부 확인
+            User writer = userRepository.findById(writerId)
+                    .orElseThrow(() -> new RuntimeException("존재하지 않는 사용자입니다."));
             
             // 대댓글 엔티티 생성
             RecordingComment reply = new RecordingComment();
             reply.setContent(content);
             reply.setRecording(parentComment.getRecording());
             reply.setParentComment(parentComment);
-            // reply.setWriter(writer); // TODO: User 엔티티 설정
+            reply.setWriter(writer);
             reply.setCreatedAt(LocalDateTime.now());
             reply.setDeleted(false);
             
+            // 디버깅 로그 추가
+            log.info("대댓글 저장 전 상태 확인:");
+            log.info("  - parentCommentId: {}", parentCommentId);
+            log.info("  - parentComment: {}", parentComment != null ? parentComment.getId() : "null");
+            log.info("  - reply.getParentComment(): {}", reply.getParentComment() != null ? reply.getParentComment().getId() : "null");
+            
             // 대댓글 저장
             RecordingComment savedReply = recordingCommentRepository.save(reply);
+            
+            // 강제로 DB에 flush (즉시 SQL 실행)
+            entityManager.flush();
+            
+            // 저장 후 확인 로그
+            log.info("대댓글 저장 후 상태 확인:");
+            log.info("  - savedReply.getId(): {}", savedReply.getId());
+            log.info("  - savedReply.getParentComment(): {}", savedReply.getParentComment() != null ? savedReply.getParentComment().getId() : "null");
+            
+            // DB에서 다시 조회해서 확인
+            RecordingComment reloadedReply = recordingCommentRepository.findById(savedReply.getId()).orElse(null);
+            log.info("DB에서 다시 조회한 결과:");
+            log.info("  - reloadedReply.getParentComment(): {}", reloadedReply != null && reloadedReply.getParentComment() != null ? reloadedReply.getParentComment().getId() : "null");
             
             log.info("대댓글 작성 완료: {}", savedReply.getId());
             return RecordingCommentResponse.from(savedReply);
@@ -187,6 +226,41 @@ public class RecordingService {
         } catch (Exception e) {
             log.error("댓글 {} 대댓글 작성 실패", parentCommentId, e);
             throw new RuntimeException("대댓글 작성에 실패했습니다.", e);
+        }
+    }
+
+    /**
+     * 댓글/대댓글 삭제 -deleted 컬럼을 true로 변경
+     */
+    @Transactional
+    public void deleteRecordingComment(Long commentId, Long userId) {
+        log.info("댓글/대댓글 {} 삭제 시작, 사용자: {}", commentId, userId);
+        
+        try {
+            // 댓글 존재 여부 확인
+            RecordingComment comment = recordingCommentRepository.findById(commentId)
+                    .orElseThrow(() -> new RuntimeException("존재하지 않는 댓글입니다."));
+            
+            // 이미 삭제된 댓글인지 확인
+            if (comment.getDeleted()) {
+                throw new RuntimeException("이미 삭제된 댓글입니다.");
+            }
+            
+            // 작성자 본인인지 확인
+            if (!comment.getWriter().getId().equals(userId)) {
+                throw new RuntimeException("본인이 작성한 댓글만 삭제할 수 있습니다.");
+            }
+            
+            // 삭제 처리 (deleted 컬럼을 true로 변경)
+            comment.setDeleted(true);
+            recordingCommentRepository.save(comment);
+            
+            String commentType = comment.getParentComment() != null ? "대댓글" : "댓글";
+            log.info("{} 삭제 완료: {}", commentType, commentId);
+            
+        } catch (Exception e) {
+            log.error("댓글 {} 삭제 실패", commentId, e);
+            throw new RuntimeException("댓글 삭제에 실패했습니다.", e);
         }
     }
 

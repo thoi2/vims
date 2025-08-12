@@ -14,6 +14,6 @@ public interface RecordingRepository extends JpaRepository<Recording, Long> {
     /**
      * 사용자가 참여한 방의 모든 녹화 영상 조회 (참가자 기준)
      */
-    @Query("SELECT r FROM Recording r JOIN Participant p ON r.room = p.room WHERE p.user.id = :userId")
+    @Query("SELECT r FROM Recording r JOIN Participant p ON r.room = p.room WHERE p.userId = :userId")
     List<Recording> findByParticipantUserId(@Param("userId") Long userId);
 }
