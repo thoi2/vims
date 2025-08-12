@@ -14,7 +14,7 @@ public class LivekitConfig {
     @Value("${livekit.api.secret:secret}")
     private String apiSecret;
     
-    @Value("${livekit.url:http://localhost:7880}")
+    @Value("${livekit.url:http://host.docker.internal:7880}")
     private String livekitUrl;
     
     @Bean

@@ -25,91 +25,66 @@ public class RoomController {
     private final RoomService roomService;
     private final LiveKitService liveKitService;
 
-    // ========== 기존 API들 ==========
+    // ========== 기존 API들 (생략) ==========
 
-    /**
-     * 회의실 생성 (LiveKit 토큰 발급 포함)
-     */
     @PostMapping("/create")
     public ResponseEntity<?> createRoom(@RequestBody CreateRoomRequest request) {
         try {
             log.info("Creating room: {}", request.getTitle());
-
-            // 1. RoomService에서 방 생성
             CreateRoomResponse response = roomService.createRoom(request);
-
-            // 2. LiveKit 토큰 생성 (호스트용)
             String token = liveKitService.createHostToken(
                     response.getRoomCode(),
-                    request.getParticipantName(), // 요청에서 받은 참가자 이름
+                    request.getParticipantName(),
                     request.getHostUserId()
             );
 
-            // 3. 토큰을 포함한 응답 생성
             Map<String, Object> result = new HashMap<>();
             result.put("room", response);
             result.put("token", token);
 
             log.info("Room created successfully: {} with code: {}", response.getTitle(), response.getRoomCode());
-
             return ResponseEntity.ok(result);
 
         } catch (IllegalArgumentException e) {
             log.warn("회의실 생성 실패 - 잘못된 요청: {}", e.getMessage());
-            return ResponseEntity.badRequest()
-                    .body(new ErrorResponse(e.getMessage()));
+            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
         } catch (Exception e) {
             log.error("회의실 생성 실패", e);
-            return ResponseEntity.internalServerError()
-                    .body(new ErrorResponse("회의실 생성에 실패했습니다"));
+            return ResponseEntity.internalServerError().body(new ErrorResponse("회의실 생성에 실패했습니다"));
         }
     }
 
-
-    /**
-     * 회의실 참여 (LiveKit 토큰 발급)
-     */
     @PostMapping("/join")
     public ResponseEntity<?> joinRoom(@Valid @RequestBody RoomJoinRequestDto request) {
         try {
             log.info("회의실 참여 요청. roomCode: {}, participantName: {}",
                     request.getRoomCode(), request.getParticipantName());
 
-            // 1. RoomService에서 참여자 정보 저장
             RoomJoinResponseDto response = roomService.joinRoom(request);
-
-            // 2. LiveKit 토큰 생성 (게스트용)
             String token = liveKitService.createGuestToken(
                     request.getRoomCode(),
                     request.getParticipantName(),
                     response.getParticipantId()
             );
-            // 3. 토큰을 포함한 응답 생성
+
             Map<String, Object> result = new HashMap<>();
             result.put("token", token);
-
 
             log.info("회의실 참여 성공. 토큰 발급 완료");
             return ResponseEntity.ok(result);
 
         } catch (IllegalArgumentException e) {
             log.warn("회의실 참여 실패 - 잘못된 요청: {}", e.getMessage());
-            return ResponseEntity.badRequest()
-                    .body(new ErrorResponse(e.getMessage()));
+            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
         } catch (Exception e) {
             log.error("회의실 참여 실패", e);
-            return ResponseEntity.internalServerError()
-                    .body(new ErrorResponse("회의실 참여에 실패했습니다"));
+            return ResponseEntity.internalServerError().body(new ErrorResponse("회의실 참여에 실패했습니다"));
         }
     }
 
-    /**
-     * 회의실 코드로 조회
-     */
     @GetMapping("/{roomCode}")
     public ResponseEntity<RoomEntity> getRoomByCode(@PathVariable String roomCode) {
         log.info("Getting room info for code: {}", roomCode);
-
         Optional<RoomEntity> room = roomService.findByRoomCode(roomCode);
 
         if (room.isPresent()) {
@@ -120,52 +95,31 @@ public class RoomController {
         }
     }
 
-    /**
-     * 공개 회의실 목록 조회
-     */
     @GetMapping("/open")
     public ResponseEntity<List<RoomEntity>> getOpenRooms() {
         log.info("Getting all open rooms");
-
         List<RoomEntity> openRooms = roomService.getOpenRooms();
-
         return ResponseEntity.ok(openRooms);
     }
 
-    /**
-     * 사용자별 회의실 목록 조회
-     */
     @GetMapping("/user/{hostUserId}")
     public ResponseEntity<List<RoomEntity>> getUserRooms(@PathVariable Long hostUserId) {
         log.info("Getting rooms for user: {}", hostUserId);
-
         List<RoomEntity> userRooms = roomService.getUserRooms(hostUserId);
-
         return ResponseEntity.ok(userRooms);
     }
 
-    /**
-     * 회의실 검색
-     */
     @GetMapping("/search")
     public ResponseEntity<List<RoomEntity>> searchRooms(@RequestParam String keyword) {
         log.info("Searching rooms with keyword: {}", keyword);
-
         List<RoomEntity> searchResults = roomService.searchRooms(keyword);
-
         return ResponseEntity.ok(searchResults);
     }
 
-    // ========== 새로 추가된 API들 ==========
-
-    /**
-     * 회의실 정보 조회 (프론트엔드 RoomEntry에서 사용)
-     */
     @GetMapping("/info/{roomCode}")
     public ResponseEntity<?> getRoomInfo(@PathVariable String roomCode) {
         try {
             log.info("회의실 정보 조회 요청. roomCode: {}", roomCode);
-
             Optional<RoomInfoDto> roomInfo = roomService.getRoomInfoDto(roomCode);
 
             if (roomInfo.isPresent()) {
@@ -176,22 +130,16 @@ public class RoomController {
 
         } catch (Exception e) {
             log.error("회의실 정보 조회 실패. roomCode: {}", roomCode, e);
-            return ResponseEntity.internalServerError()
-                    .body(new ErrorResponse("회의실 정보 조회에 실패했습니다"));
+            return ResponseEntity.internalServerError().body(new ErrorResponse("회의실 정보 조회에 실패했습니다"));
         }
     }
 
-    
-    /**
-     * ✅ 회의실 나가기 (단순화된 API)
-     */
     @PostMapping("/leave")
     public ResponseEntity<?> leaveRoom(@Valid @RequestBody RoomLeaveRequestDto request) {
         try {
             log.info("회의실 나가기 요청. roomCode: {}, participantName: {}",
                     request.getRoomCode(), request.getParticipantName());
 
-            // ✅ 메서드명 변경: leaveRoomWithHostCheck → leaveRoom
             LeaveRoomResponse response = roomService.leaveRoom(request);
 
             log.info("회의실 나가기 처리 완료. roomCode: {}, participantName: {}",
@@ -201,135 +149,116 @@ public class RoomController {
 
         } catch (IllegalArgumentException e) {
             log.warn("회의실 나가기 실패 - 잘못된 요청: {}", e.getMessage());
-            return ResponseEntity.badRequest()
-                    .body(new ErrorResponse(e.getMessage()));
+            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
         } catch (Exception e) {
             log.error("회의실 나가기 처리 실패. request: {}", request, e);
-            return ResponseEntity.internalServerError()
-                    .body(new ErrorResponse("나가기 처리에 실패했습니다"));
+            return ResponseEntity.internalServerError().body(new ErrorResponse("나가기 처리에 실패했습니다"));
         }
     }
+
+    // ========== 🆕 통합 참가자 제어 API ==========
 
     /**
-     * 참가자 내쫓기
+     * 참가자 통합 제어 (음소거, 비디오, 화면공유 등)
      */
-    @PostMapping("/kick")
-    public ResponseEntity<?> kickOut(@RequestBody KickOutRequestDto request) {
+    @PostMapping("/control")
+    public ResponseEntity<?> controlParticipant(@RequestBody ParticipantControlRequestDto request, Authentication authentication) {
         try {
-            log.info("참가자 내쫓기 요청. roomCode: {}, participants: {}",
-                    request.getRoomCode(), request.getParticipantNames());
+            Long userId = extractUserIdFromAuthentication(authentication);
+            if (userId == null || !isHostOfRoom(userId, request.getRoomCode())) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(new ErrorResponse("호스트만 참가자를 제어할 수 있습니다"));
+            }
 
-            // LiveKit 참가자 내쫓기 실행 (권한은 LiveKit API에서 확인)
-            liveKitService.kickOut(request.getRoomCode(), request.getParticipantNames());
+            log.info("참가자 통합 제어 요청. roomCode: {}, controlType: {}, enable: {}, participants: {}",
+                    request.getRoomCode(), request.getControlType(), request.isEnable(), request.getParticipantNames());
 
-            log.info("참가자 내쫓기 완료: roomCode={}, participants={}", 
-                    request.getRoomCode(), request.getParticipantNames());
+            // 제어 타입에 따라 적절한 서비스 메서드 호출
+            switch (request.getControlType()) {
+                case "mute_audio":
+                    if (request.isEnable()) {
+                        liveKitService.unmuteAudio(request.getRoomCode(), request.getParticipantNames(), request.getTrackSids());
+                    } else {
+                        liveKitService.muteAudio(request.getRoomCode(), request.getParticipantNames(), request.getTrackSids());
+                    }
+                    break;
+                    
+                case "mute_video":
+                    if (request.isEnable()) {
+                        liveKitService.unmuteVideo(request.getRoomCode(), request.getParticipantNames(), request.getTrackSids());
+                    } else {
+                        liveKitService.muteVideo(request.getRoomCode(), request.getParticipantNames(), request.getTrackSids());
+                    }
+                    break;
+                    
+                case "stop_screen_share":
+                    liveKitService.muteScreenShare(request.getRoomCode(), request.getParticipantNames(), request.getTrackSids());
+                    break;
+                    
+                case "kick_participant": // 🆕 내쫓기 기능 추가
+                    String participantName = request.getParticipantNames() != null && !request.getParticipantNames().isEmpty()
+                            ? request.getParticipantNames().get(0) : "";
+                    String participantIdentity = participantName;
+                    liveKitService.kickOut(request.getRoomCode(), participantName, participantIdentity);
+                    break;
+                    
+                default:
+                    return ResponseEntity.badRequest()
+                            .body(new ErrorResponse("지원하지 않는 제어 타입입니다: " + request.getControlType()));
+            }
 
-            return ResponseEntity.ok(new SimpleResponse(true, "참가자 내쫓기가 완료되었습니다"));
+            String action = request.isEnable() ? "활성화" : "비활성화";
+            String message = String.format("참가자 %s 제어가 완료되었습니다", action);
+            
+            return ResponseEntity.ok(new SimpleResponse(true, message));
 
-        } catch (IllegalArgumentException e) {
-            log.warn("참가자 내쫓기 실패 - 잘못된 요청: {}", e.getMessage());
-            return ResponseEntity.badRequest()
-                    .body(new ErrorResponse(e.getMessage()));
         } catch (Exception e) {
-            log.error("참가자 내쫓기 실패: roomCode={}, participants={}", 
-                    request.getRoomCode(), request.getParticipantNames(), e);
+            log.error("참가자 통합 제어 실패: roomCode={}, controlType={}, participants={}",
+                    request.getRoomCode(), request.getControlType(), request.getParticipantNames(), e);
             return ResponseEntity.internalServerError()
-                    .body(new ErrorResponse("참가자 내쫓기에 실패했습니다: " + e.getMessage()));
+                    .body(new ErrorResponse("참가자 제어에 실패했습니다: " + e.getMessage()));
         }
     }
+
+    // ========== 🗑️ 제거된 개별 API들 ==========
+    // 기존의 /mute/audio, /mute/video, /mute/screen, /mute/all
+    // /unmute/audio, /unmute/video, /unmute/screen, /unmute/all
+    // /kick - ️ 이 API도 제거됨
+    // 이 API들은 모두 제거되고 /control API로 통합됨
+
+    // ========== 방 삭제 API ==========
 
     /**
-     * 참가자 음소거
-     */
-    @PostMapping("/mute")
-    public ResponseEntity<?> muteParticipants(@RequestBody MuteRequestDto request) {
-        try {
-                request.getRoomCode();
-                request.getParticipantNames();
-                request.getTrackSids();
-
-            // LiveKit 참가자 음소거 실행
-            liveKitService.ForceMute(request.getRoomCode(), request.getParticipantNames(), request.getTrackSids());
-
-                    request.getRoomCode();
-                    request.getParticipantNames();
-
-            return ResponseEntity.ok(new SimpleResponse(true, "참가자 음소거가 완료되었습니다"));
-
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest()
-                    .body(new ErrorResponse(e.getMessage()));
-        } catch (Exception e) {
-                    request.getRoomCode();
-                    request.getParticipantNames();
-            return ResponseEntity.internalServerError()
-                    .body(new ErrorResponse("참가자 음소거에 실패했습니다: " + e.getMessage()));
-        }
-    }
-
-    /**
-     * 참가자 음소거 해제
-     */
-    @PostMapping("/unmute")
-    public ResponseEntity<?> unmuteParticipants(@RequestBody MuteRequestDto request) {
-        try {
-                    request.getRoomCode();
-                    request.getParticipantNames();
-                    request.getTrackSids();
-
-            // LiveKit 참가자 음소거 해제 실행
-            liveKitService.ForceUnMute(request.getRoomCode(), request.getParticipantNames(), request.getTrackSids());
-
-                    request.getRoomCode();
-                    request.getParticipantNames();
-
-            return ResponseEntity.ok(new SimpleResponse(true, "참가자 음소거 해제가 완료되었습니다"));
-
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest()
-                    .body(new ErrorResponse(e.getMessage()));
-        } catch (Exception e) {
-                    request.getRoomCode();
-                    request.getParticipantNames();
-            return ResponseEntity.internalServerError()
-                    .body(new ErrorResponse("참가자 음소거 해제에 실패했습니다: " + e.getMessage()));
-        }
-    }
-
-
-    /*
      * 세션(룸) 삭제 요청 (호스트 인증 필요)
      */
     @DeleteMapping("/room/{roomCode}")
     public ResponseEntity<?> deleteRoom(@PathVariable String roomCode, Authentication authentication) {
         try {
-            log.info("세션(룸) 삭제 요청: {}", roomCode);
+            Long userId = extractUserIdFromAuthentication(authentication);
+            if (userId == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(new ErrorResponse("유효하지 않은 사용자 정보입니다"));
+            }
 
-            // ✅ 1. 인증 확인
+            log.info("세션(룸) 삭제 요청. roomCode: {}, requester ID: {}", roomCode, userId);
+
             if (authentication == null || !authentication.isAuthenticated()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(new ErrorResponse("로그인이 필요합니다"));
             }
 
-
-            // ✅ 3. 방 정보 조회 및 호스트 권한 확인
-            Optional<RoomEntity> roomOpt = roomService.findByRoomCode(roomCode);
-            if (roomOpt.isEmpty()) {
-                return ResponseEntity.notFound().build();
+            if (!isHostOfRoom(userId, roomCode)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(new ErrorResponse("호스트만 방을 삭제할 수 있습니다"));
             }
 
-            // ✅ 5. LiveKit 세션 삭제 실행
             liveKitService.deleteRoom(roomCode);
 
-            log.info("세션(룸) 삭제 완료: {}", roomCode);
+            log.info("세션(룸) 삭제 완료: roomCode={}", roomCode);
             return ResponseEntity.ok().body("세션(룸) 삭제 완료");
 
-        } catch (NumberFormatException e) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(new ErrorResponse("잘못된 사용자 정보"));
         } catch (Exception e) {
-            log.error("세션(룸) 삭제 실패: {}", roomCode, e);
+            log.error("세션(룸) 삭제 실패: roomCode={}", roomCode, e);
             return ResponseEntity.internalServerError()
                     .body(new ErrorResponse("세션 삭제 실패: " + e.getMessage()));
         }
@@ -337,9 +266,6 @@ public class RoomController {
 
     // ========== 응답 DTO 클래스들 ==========
 
-    /**
-     * 에러 응답 DTO
-     */
     public static class ErrorResponse {
         private String message;
         private boolean success = false;
@@ -357,9 +283,6 @@ public class RoomController {
         }
     }
 
-    /**
-     * 간단한 응답 DTO
-     */
     public static class SimpleResponse {
         private boolean success;
         private String message;
@@ -375,6 +298,45 @@ public class RoomController {
 
         public String getMessage() {
             return message;
+        }
+    }
+
+    // ========== 헬퍼 메서드들 ==========
+
+    private boolean isHostOfRoom(Long userId, String roomCode) {
+        try {
+            Optional<RoomEntity> roomOpt = roomService.findByRoomCode(roomCode);
+            if (roomOpt.isEmpty()) {
+                log.warn("방을 찾을 수 없음: {}", roomCode);
+                return false;
+            }
+
+            RoomEntity room = roomOpt.get();
+            boolean isHost = userId.equals(room.getHostUserId());
+            log.info("호스트 권한 확인: userId={}, hostUserId={}, isHost={}",
+                    userId, room.getHostUserId(), isHost);
+            return isHost;
+        } catch (Exception e) {
+            log.error("호스트 권한 확인 실패: userId={}, roomCode={}", userId, roomCode, e);
+            return false;
+        }
+    }
+
+    private Long extractUserIdFromAuthentication(Authentication authentication) {
+        if (authentication == null || authentication.getPrincipal() == null) {
+            return null;
+        }
+        try {
+            if (authentication.getPrincipal() instanceof com.vims.user.entity.User) {
+                com.vims.user.entity.User user = (com.vims.user.entity.User) authentication.getPrincipal();
+                return user.getId();
+            } else {
+                log.warn("Principal이 User 엔티티가 아님: {}", authentication.getPrincipal().getClass().getName());
+                return null;
+            }
+        } catch (Exception e) {
+            log.warn("JWT 토큰에서 사용자 ID를 추출할 수 없습니다: {}", e.getMessage());
+            return null;
         }
     }
 }
