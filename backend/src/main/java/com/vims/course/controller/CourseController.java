@@ -66,8 +66,15 @@ public class CourseController {
     @PostMapping("/student/join")
     public ResponseEntity<?> joinStudent(@AuthenticationPrincipal User user,
     @RequestBody CourseStudentRequest request){
+        log.info("수강생 등록 요청 - userId: {}, courseId: {}, code: {}, instructorId: {}", 
+                 user.getId(), request.getCourseId(), request.getCode(), request.getInstructorId());
+        
         if (request.getCourseId() == null || request.getCode() == null || request.getCode().isBlank()) {
             return ResponseEntity.badRequest().body("courseId와 code는 필수입니다.");
+        }
+        
+        if (request.getInstructorId() == null) {
+            return ResponseEntity.badRequest().body("instructorId는 필수입니다.");
         }
         
         try {

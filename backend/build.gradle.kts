@@ -30,6 +30,9 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-data-redis")
 	implementation("org.springframework.boot:spring-boot-starter-security")
 	implementation("org.springframework.boot:spring-boot-starter-validation")
+
+	// Actuator (Dockerfile의 /actuator/health 헬스체크용)
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
 	
 	// 이메일 전송
 	implementation("org.springframework.boot:spring-boot-starter-mail")
@@ -58,6 +61,8 @@ dependencies {
 	// AWS S3 파일 업로드
 	implementation("com.amazonaws:aws-java-sdk-s3:1.12.261")
 	implementation("commons-io:commons-io:2.11.0")
+	implementation(platform("software.amazon.awssdk:bom:2.25.66"))
+    implementation("software.amazon.awssdk:s3")
 
 	// 썸네일러 이미지 리사이징 라이브러리 추가
 	implementation("net.coobird:thumbnailator:0.4.14")
@@ -72,6 +77,12 @@ dependencies {
 
 	// Jakarta Annotations
     implementation("jakarta.annotation:jakarta.annotation-api")
+
+	// LiveKit Java/Kotlin SDK — egress 권한(RoomRecord 등) 포함된 최신 버전 권장
+    implementation("io.livekit:livekit-server:0.10.0")
+
+    // Kotlin stdlib (SDK가 Kotlin이라 필요)
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:1.9.24")
 }
 
 tasks.withType<Test> {
