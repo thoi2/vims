@@ -49,7 +49,6 @@ public class RoomController {
             Map<String, Object> result = new HashMap<>();
             result.put("room", response);
             result.put("token", token);
-            result.put("profileImageUrl", response.getProfileImageUrl());
 
             log.info("Room created successfully: {} with code: {}", response.getTitle(), response.getRoomCode());
 
@@ -88,7 +87,6 @@ public class RoomController {
             // 3. 토큰을 포함한 응답 생성
             Map<String, Object> result = new HashMap<>();
             result.put("token", token);
-            result.put("profileImageUrl", response.getProfileImageUrl());
 
 
             log.info("회의실 참여 성공. 토큰 발급 완료");

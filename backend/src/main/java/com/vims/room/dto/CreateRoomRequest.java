@@ -34,5 +34,4 @@ public class CreateRoomRequest {
     private LocalDateTime scheduledStartTime; // Optional
     private LocalDateTime scheduledEndTime; // Optional
     private Boolean isOpenToEveryone = false;
-    private String profileImageUrl;
 }

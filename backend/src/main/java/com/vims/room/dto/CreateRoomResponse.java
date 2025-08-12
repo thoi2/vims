@@ -23,7 +23,6 @@ public class CreateRoomResponse {
     private LocalDateTime scheduledStartTime;  // ✅ 추가
     private LocalDateTime scheduledEndTime;    // ✅ 추가
     private LocalDateTime createdAt;
-    private String profileImageUrl;
 
     // ✅ 간단한 생성자도 추가
     public CreateRoomResponse(Long id, String roomCode, String title, String description,

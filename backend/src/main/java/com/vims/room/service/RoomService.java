@@ -68,7 +68,6 @@ public class RoomService {
                     .scheduledStartTime(savedRoom.getScheduledStartTime())
                     .scheduledEndTime(savedRoom.getScheduledEndTime())
                     .createdAt(savedRoom.getCreatedAt())
-                    .profileImageUrl(request.getProfileImageUrl())
                     .build();
 
         } catch (IllegalArgumentException e) {
@@ -134,7 +133,6 @@ public class RoomService {
                 .roomName(room.getTitle())
                 .participantName(request.getParticipantName())
                 .participantId(participant.getId())
-                .profileImageUrl(request.getProfileImageUrl())
                 .build();
     }
 

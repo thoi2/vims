@@ -11,5 +11,4 @@ public class RoomJoinResponseDto {
     private String roomName;
     private String participantName;
     private Long participantId;
-    private String profileImageUrl;
 }
