@@ -1,0 +1,84 @@
+package com.vims.livekit.service;
+
+import java.io.OutputStream;
+import java.nio.file.*;
+import java.util.Locale;
+import org.slf4j.*;
+import org.springframework.beans.factory.annotation.*;
+import org.springframework.stereotype.Service;
+import software.amazon.awssdk.core.ResponseInputStream;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.*;
+
+@Service
+public class RecordingProcessorService {
+  private static final Logger log = LoggerFactory.getLogger(RecordingProcessorService.class);
+
+  private final S3Client minio; // v2
+  private final S3Client aws;   // v2
+
+  private final String minioBucket;
+  private final String awsBucket;
+  private final Path audioLocalDir;
+
+  public RecordingProcessorService(
+      @Qualifier("minioS3v2") S3Client minio,
+      @Qualifier("awsS3v2") S3Client aws,
+      @Value("${app.minio.bucket}") String minioBucket,
+      @Value("${app.aws.bucket}") String awsBucket,
+      @Value("${app.audio.localDir}") String audioLocalDir
+  ) {
+    this.minio = minio;
+    this.aws = aws;
+    this.minioBucket = minioBucket;
+    this.awsBucket = awsBucket;
+    this.audioLocalDir = Paths.get(audioLocalDir);
+  }
+
+  public void processRecording(String objectKey) {
+    try {
+      Files.createDirectories(audioLocalDir);
+      Path workDir = Paths.get("/tmp/recordings");
+      Files.createDirectories(workDir);
+
+      String filename = Paths.get(objectKey).getFileName().toString();
+      if (!filename.toLowerCase(Locale.ROOT).endsWith(".mp4")) {
+        log.info("Skip non-mp4: {}", objectKey);
+        return;
+      }
+
+      Path mp4 = workDir.resolve(filename);
+      String base = filename.substring(0, filename.lastIndexOf('.'));
+      Path m4a = audioLocalDir.resolve(base + ".m4a");
+
+      // 1) MinIO -> /tmp
+      log.info("MinIO download s3://{}/{}", minioBucket, objectKey);
+      try (ResponseInputStream<GetObjectResponse> in = minio.getObject(
+              GetObjectRequest.builder().bucket(minioBucket).key(objectKey).build());
+           OutputStream out = Files.newOutputStream(mp4, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING)) {
+        in.transferTo(out);
+      }
+
+      // 2) ffmpeg -> m4a (로컬 보존)
+      log.info("ffmpeg -> {}", m4a);
+      Process p = new ProcessBuilder("ffmpeg", "-y", "-i", mp4.toString(), "-vn", "-c:a", "aac", "-b:a", "128k", m4a.toString())
+          .redirectErrorStream(true).start();
+      p.getInputStream().transferTo(System.out);
+      if (p.waitFor() != 0) throw new RuntimeException("ffmpeg failed");
+
+      // 3) AWS S3에 mp4 업로드
+      String s3Key = "recordings/" + filename;
+      log.info("AWS upload s3://{}/{}", awsBucket, s3Key);
+      aws.putObject(
+          PutObjectRequest.builder().bucket(awsBucket).key(s3Key).contentType("video/mp4").build(),
+          RequestBody.fromFile(mp4)
+      );
+
+      Files.deleteIfExists(mp4);
+      log.info("done. audio(local): {}, video(s3): s3://{}/{}", m4a, awsBucket, s3Key);
+    } catch (Exception e) {
+      log.error("processRecording failed. key={}", objectKey, e);
+    }
+  }
+}

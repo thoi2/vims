@@ -2,10 +2,15 @@ package com.vims.course.controller;
 
 import com.vims.course.dto.CreateCourseRequest;
 import com.vims.course.dto.CourseResponse;
+import com.vims.course.dto.CourseStudentRequest;
 import com.vims.course.service.CourseService;
 import com.vims.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import java.time.LocalDate;
+import java.util.List;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -25,24 +30,115 @@ public class CourseController {
     public ResponseEntity<CourseResponse> createCourse(
             @AuthenticationPrincipal User user,
             @RequestBody CreateCourseRequest request) {
+
+        if (request.getTitle() == null || request.getTitle().trim().isEmpty()) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        CourseResponse response = courseService.createCourse(request, user.getId());
+        return ResponseEntity.ok(response);
+    }
+
+
+    @GetMapping("/me")
+    public ResponseEntity<List<CourseResponse>> getMyCourses(@AuthenticationPrincipal User user) {
+        java.util.List<CourseResponse> responses = courseService.findMyCourses(user.getId());
+        return ResponseEntity.ok(responses);
+    }
+
+    
+    // 사용자명(keyword)으로 코스 검색
+    @GetMapping("/search/by-username")
+    public ResponseEntity<List<CourseResponse>> searchByUsername(@RequestParam("q") String keyword) {
+        List<CourseResponse> responses = courseService.searchCoursesByInstructorName(keyword);
+        return ResponseEntity.ok(responses);
+    }
+    
+    // 시작일(LocalDate 기준)로 코스 검색
+    @GetMapping("/search/by-start-date")
+    public ResponseEntity<List<CourseResponse>> searchByStartDate(@RequestParam("date") LocalDate date) {
+        List<CourseResponse> responses = courseService.searchCoursesByStartDate(date);
+        return ResponseEntity.ok(responses);
+    }
+    
+    
+    // 참여 코드 검증 + 수강생 등록(로그인 사용자만)
+    @PostMapping("/student/join")
+    public ResponseEntity<?> joinStudent(@AuthenticationPrincipal User user,
+    @RequestBody CourseStudentRequest request){
+        log.info("수강생 등록 요청 - userId: {}, courseId: {}, code: {}, instructorId: {}", 
+                 user.getId(), request.getCourseId(), request.getCode(), request.getInstructorId());
+        
+        if (request.getCourseId() == null || request.getCode() == null || request.getCode().isBlank()) {
+            return ResponseEntity.badRequest().body("courseId와 code는 필수입니다.");
+        }
+        
+        if (request.getInstructorId() == null) {
+            return ResponseEntity.badRequest().body("instructorId는 필수입니다.");
+        }
         
         try {
-            // 입력값 검증
-            if (request.getTitle() == null || request.getTitle().trim().isEmpty()) {
-                return ResponseEntity.badRequest().build();
+            courseService.joinCourseWithCode(request.getCourseId(), request.getCode(), user.getId());
+            return ResponseEntity.ok().build();
+        } catch (IllegalArgumentException e) {
+            String message = e.getMessage();
+            if (message.contains("존재하지 않는 코스") || message.contains("참여 코드가 일치하지 않습니다")) {
+                return ResponseEntity.status(400).body("참여코드가 올바르지 않습니다.");
+            } else if (message.contains("이미 이 코스에 등록된 사용자")) {
+                return ResponseEntity.status(409).body("이미 참여한 강의입니다.");
+            } else {
+                return ResponseEntity.status(500).body(message);
             }
-            
-            CourseResponse response = courseService.createCourse(
-                request.getTitle(), 
-                request.getDescription(), 
-                user.getId()
-            );
-            
-            return ResponseEntity.ok(response);
-            
-        } catch (Exception e) {
-            log.error("코스 생성 실패", e);
-            return ResponseEntity.internalServerError().build();
         }
     }
+    // 내가 수강 중인 코스 목록
+    @GetMapping("/me/enrolled")
+    public ResponseEntity<List<CourseResponse>> getMyEnrolledCourses(@AuthenticationPrincipal User user) {
+        List<CourseResponse> responses = courseService.findEnrolledCourses(user.getId());
+        return ResponseEntity.ok(responses);
+    }
+    
+    // 수강신청 삭제 (수강 탈퇴)
+    @DeleteMapping("/student/withdraw/{courseId}")
+    public ResponseEntity<?> withdrawFromCourse(@AuthenticationPrincipal User user,
+                                               @PathVariable Long courseId) {
+        try {
+            courseService.withdrawFromCourse(courseId, user.getId());
+            return ResponseEntity.ok().build();
+        } catch (IllegalArgumentException e) {
+            String message = e.getMessage();
+            if (message.contains("존재하지 않는 코스")) {
+                return ResponseEntity.status(404).body("존재하지 않는 코스입니다.");
+            } else if (message.contains("등록되지 않은 사용자")) {
+                return ResponseEntity.status(400).body("해당 코스에 등록되지 않은 사용자입니다.");
+            } else {
+                return ResponseEntity.status(400).body(message);
+            }
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(500).body("수강신청 삭제에 실패했습니다.");
+        }
+    }
+    
+    // 코스 삭제 (본인이 생성한 코스만 삭제 가능)
+    @DeleteMapping("/delete/{courseId}")
+    public ResponseEntity<?> deleteCourse(@AuthenticationPrincipal User user,
+                                         @PathVariable Long courseId) {
+        try {
+            courseService.deleteCourse(courseId, user.getId());
+            return ResponseEntity.ok().build();
+        } catch (IllegalArgumentException e) {
+            String message = e.getMessage();
+            if (message.contains("존재하지 않는 코스")) {
+                return ResponseEntity.status(404).body("존재하지 않는 코스입니다.");
+            } else if (message.contains("삭제할 권한이 없습니다")) {
+                return ResponseEntity.status(403).body("해당 코스를 삭제할 권한이 없습니다.");
+            } else {
+                return ResponseEntity.status(400).body(message);
+            }
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("코스 삭제에 실패했습니다.");
+        }
+    }
+    
+    
 }
