@@ -32,6 +32,13 @@ public class RoomController {
         try {
             log.info("Creating room: {}", request.getTitle());
             CreateRoomResponse response = roomService.createRoom(request);
+
+            // 2) ★ Host를 participants 에 즉시 추가
+            roomService.addHostAsParticipant(
+                    response.getId(),                       // 생성된 roomId
+                    request.getHostUserId()             // hostUserId
+            );
+
             String token = liveKitService.createHostToken(
                     response.getRoomCode(),
                     request.getParticipantName(),
@@ -57,8 +64,8 @@ public class RoomController {
     @PostMapping("/join")
     public ResponseEntity<?> joinRoom(@Valid @RequestBody RoomJoinRequestDto request) {
         try {
-            log.info("회의실 참여 요청. roomCode: {}, participantName: {}",
-                    request.getRoomCode(), request.getParticipantName());
+            log.info("회의실 참여 요청. roomCode: {}, participantName: {}, userId: {}",
+                request.getRoomCode(), request.getParticipantName(), request.getUserId());
 
             RoomJoinResponseDto response = roomService.joinRoom(request);
             String token = liveKitService.createGuestToken(
