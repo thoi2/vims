@@ -90,6 +90,14 @@ public class RecordingController {
         }
     }
 
+    // 로그용 마스킹 헬퍼 (서명 토큰/쿼리스트링 제거)
+    private String safeUrlForLog(String url) {
+        if (url == null) return "null";
+        int q = url.indexOf('?');
+        return (q > 0) ? url.substring(0, q) + "?..." : url;
+    }
+
+
     /**
      * recordingId에 해당하는 댓글들을 리스트로 반환
      * 프론트엔드 요청: GET /api/recording/{recordingId}/comments
