@@ -82,12 +82,15 @@ public class UserService implements UserDetailsService {
         return convertToDto(savedUser);
     }
 
+    // CDN URL 변환을 반영하여 DTO 생성
     private UserDto convertToDto(User user) {
+        String stored = user.getProfileImageUrl(); // 컬럼 이름 그대로 사용(키를 저장)
+        String publicUrl = s3Service.toCdnUrl(stored); // 키면 CDN URL로, http면 그대로
         return UserDto.builder()
                 .id(user.getId())
                 .username(user.getUsername())
                 .email(user.getEmail())
-                .profileImageUrl(user.getProfileImageUrl())
+                .profileImageUrl(publicUrl)   // ★ 프런트엔 항상 접근 가능한 URL 제공
                 .role(user.getRole())
                 .createdAt(user.getCreatedAt())
                 .build();
@@ -181,61 +184,46 @@ public class UserService implements UserDetailsService {
         userRepository.delete(user);
     }
 
-    // 프로필 이미지 업데이트
     @Transactional
     public UserDto updateProfileImage(Long userId, MultipartFile file) {
         User user = findById(userId);
-        
-        // 기존 프로필 이미지가 있다면 S3에서 삭제
+
+        // 기존 이미지 삭제(키든 URL이든 OK)
         if (user.getProfileImageUrl() != null) {
-            try {
-                s3Service.deleteFile(user.getProfileImageUrl());
-            } catch (Exception e) {
-                log.warn("기존 프로필 이미지 삭제 실패: {}", e.getMessage());
-            }
+            s3Service.deleteFile(user.getProfileImageUrl());
         }
-        
-        // 새 이미지 업로드 및 URL 저장
-        String imageUrl = s3Service.uploadFile(file);
-        user.updateProfileImage(imageUrl);
-        User savedUser = userRepository.save(user);
-        
-        log.info("프로필 이미지 업데이트 완료: userId={}, imageUrl={}", userId, imageUrl);
-        return convertToDto(savedUser);
+
+        // 새 이미지 업로드 -> '키' 반환
+        String key = s3Service.uploadFile(file);
+
+        // DB에는 '키' 저장 (컬럼명을 profileImageUrl로 쓰고 있으면 그대로 키를 넣어도 무방)
+        user.updateProfileImage(key);
+        userRepository.save(user);
+
+        return convertToDto(user);
     }
 
-    // 프로필 정보 업데이트 (이미지 + 사용자명)
     @Transactional
     public UserDto updateProfile(Long userId, String newUsername, MultipartFile file) {
         User user = findById(userId);
-        
-        // 사용자명 중복 확인
+
         if (newUsername != null && !newUsername.equals(user.getUsername())) {
             if (userRepository.existsByUsername(newUsername)) {
                 throw new IllegalArgumentException("이미 사용 중인 사용자명입니다");
             }
             user.updateUserName(newUsername);
         }
-        
-        // 이미지 업로드 처리
+
         if (file != null && !file.isEmpty()) {
-            // 기존 프로필 이미지가 있다면 S3에서 삭제
             if (user.getProfileImageUrl() != null) {
-                try {
-                    s3Service.deleteFile(user.getProfileImageUrl());
-                } catch (Exception e) {
-                    log.warn("기존 프로필 이미지 삭제 실패: {}", e.getMessage());
-                }
+                s3Service.deleteFile(user.getProfileImageUrl());
             }
-            
-            // 새 이미지 업로드 및 URL 저장
-            String imageUrl = s3Service.uploadFile(file);
-            user.updateProfileImage(imageUrl);
+            String key = s3Service.uploadFile(file);
+            user.updateProfileImage(key); // DB에는 키 저장
         }
-        
-        User savedUser = userRepository.save(user);
-        log.info("프로필 업데이트 완료: userId={}, username={}", userId, savedUser.getUsername());
-        return convertToDto(savedUser);
+
+        userRepository.save(user);
+        return convertToDto(user);
     }
 
 }
