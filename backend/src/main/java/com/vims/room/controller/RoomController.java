@@ -32,6 +32,13 @@ public class RoomController {
         try {
             log.info("Creating room: {}", request.getTitle());
             CreateRoomResponse response = roomService.createRoom(request);
+
+            // 2) ★ Host를 participants 에 즉시 추가
+            roomService.addHostAsParticipant(
+                    response.getId(),                       // 생성된 roomId
+                    request.getHostUserId()             // hostUserId
+            );
+
             String token = liveKitService.createHostToken(
                     response.getRoomCode(),
                     request.getParticipantName(),

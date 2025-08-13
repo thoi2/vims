@@ -315,4 +315,35 @@ public class RoomService {
                 .createdAt(room.getCreatedAt())
                 .build();
     }
+
+    /** Host를 participants 테이블에 즉시 추가 */
+    @Transactional
+    public void addHostAsParticipant(Long roomId, Long hostUserId) {
+        if (roomId == null || hostUserId == null) {
+            log.warn("addHostAsParticipant skipped: roomId={}, hostUserId={}", roomId, hostUserId);
+            return;
+        }
+
+        // 중복 방지
+        boolean exists = participantRepository.existsByRoomIdAndUserId(roomId, hostUserId);
+        if (exists) {
+            log.info("Host already present in participants: roomId={}, userId={}", roomId, hostUserId);
+            return;
+        }
+
+        // 조회 쿼리 없이 프록시로 참조만 가져와도 OK (외래키만 필요한 경우)
+        RoomEntity roomRef = roomRepository.getReferenceById(roomId);
+
+        Participant p = Participant.builder()
+                .room(roomRef)
+                .userId(hostUserId)
+                .joinedAt(LocalDateTime.now())
+                .isPresenter(true)            // 호스트 표시
+                .totalDuration(0)
+                .build();
+
+        participantRepository.save(p);
+        log.info("Host inserted into participants: roomId={}, userId={}",
+                roomId, hostUserId);
+    }
 }
