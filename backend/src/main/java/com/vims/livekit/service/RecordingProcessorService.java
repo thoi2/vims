@@ -56,7 +56,8 @@ public class RecordingProcessorService {
       log.info("MinIO download s3://{}/{}", minioBucket, objectKey);
       try (ResponseInputStream<GetObjectResponse> in = minio.getObject(
               GetObjectRequest.builder().bucket(minioBucket).key(objectKey).build());
-           OutputStream out = Files.newOutputStream(mp4, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING)) {
+           OutputStream out = Files.newOutputStream(mp4, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING))
+      {
         in.transferTo(out);
       }
 
@@ -66,6 +67,7 @@ public class RecordingProcessorService {
           .redirectErrorStream(true).start();
       p.getInputStream().transferTo(System.out);
       if (p.waitFor() != 0) throw new RuntimeException("ffmpeg failed");
+
 
       // 3) AWS S3에 mp4 업로드
       String s3Key = "recordings/" + filename;
