@@ -334,13 +334,12 @@ public class RoomService {
         // 조회 쿼리 없이 프록시로 참조만 가져와도 OK (외래키만 필요한 경우)
         RoomEntity roomRef = roomRepository.getReferenceById(roomId);
 
-        Participant p = Participant.builder()
-                .room(roomRef)
-                .userId(hostUserId)
-                .joinedAt(LocalDateTime.now())
-                .isPresenter(true)            // 호스트 표시
-                .totalDuration(0)
-                .build();
+        Participant p = new Participant();
+        p.setRoom(roomRef);
+        p.setUserId(hostUserId);
+        p.setJoinedAt(LocalDateTime.now());
+        p.setIsPresenter(true);
+        p.setTotalDuration(0);
 
         participantRepository.save(p);
         log.info("Host inserted into participants: roomId={}, userId={}",
