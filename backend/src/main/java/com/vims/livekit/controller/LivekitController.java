@@ -86,9 +86,6 @@ public class LivekitController {
             // 응답 데이터 구성
             Map<String, String> result = new HashMap<>();
             result.put("egressId", egressId);
-            result.put("fileName", fileName);
-            result.put("filePath", filePath);
-            result.put("roomCode", roomCode);
             result.put("roomTitle", roomTitle);
             
             log.info("✅ 녹화 시작 성공 - egressId: {}, fileName: {}", egressId, fileName);
