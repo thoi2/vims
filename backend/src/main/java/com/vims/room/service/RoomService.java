@@ -282,7 +282,12 @@ public class RoomService {
 
         // 항상 게스트로 처리
         participant.setGuestName(request.getParticipantName());  // 게스트 이름
-        participant.setUserId(null);                              // userId는 null
+        if (request.getUserId() != null) {
+            participant.setUserId(request.getUserId());
+        } else {
+            participant.setUserId(null);  // 게스트는 userId가 null
+        }
+        
 
         return participant;
     }
