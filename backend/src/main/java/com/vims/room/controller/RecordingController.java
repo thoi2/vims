@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/recording")
@@ -36,6 +37,18 @@ public class RecordingController {
             
             // 본인이 참가했던 모든 회의의 녹화 조회
             RecordingListResponse response = recordingService.getParticipantRecordings(userId);
+            
+            // LOG: 프런트로 나가는 목록 요약(개수 + 최대 3건 샘플)
+            var items = response.getRecordings();
+            log.info("[API] GET /api/recording/library/{} -> {} items", userId, items.size());
+            if (!items.isEmpty()) {
+                String sample = items.stream()
+                        .limit(3)
+                        .map(r -> String.format("#%d %s", r.getId(), safeUrlForLog(r.getFilePath())))
+                        .collect(Collectors.joining(", "));
+                log.debug("[API] library sample: {}", sample);
+            }
+            
             return ResponseEntity.ok(response.getRecordings());
             
         } catch (Exception e) {
@@ -58,6 +71,11 @@ public class RecordingController {
             Optional<RecordingResponse> response = recordingService.getRecordingById(recordingId);
             if (response.isPresent()) {
                 RecordingResponse recording = response.get();
+
+                // LOG: 프런트로 나가는 단일 아이템 요약(서명 URL은 마스킹)
+                log.info("[API] GET /api/recording/{} -> id={}, path={}",
+                        recordingId, recording.getId(), safeUrlForLog(recording.getFilePath()));
+
                 return ResponseEntity.ok(recording);
             } else {
                 log.warn("존재하지 않는 녹화 영상 조회 시도: {}", recordingId);
