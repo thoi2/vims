@@ -71,6 +71,7 @@ public class LivekitWebhookController {
                 // 웹훅 응답은 빠르게, 실제 처리는 비동기로
                 CompletableFuture.runAsync(() -> {
                     try {
+                        Thread.sleep(800); // 0.8초 정도 딜레이
                         processorService.processRecording(key);
                     } catch (Exception ex) {
                         log.error("processRecording failed for key={}: {}", key, ex.getMessage(), ex);

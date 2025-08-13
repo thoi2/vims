@@ -47,6 +47,7 @@ public class Recording {
     @Column(name = "ended_at")
     private LocalDateTime endedAt;
 
+    @Builder.Default
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
