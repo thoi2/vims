@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface RecordingRepository extends JpaRepository<Recording, Long> {
@@ -16,4 +17,6 @@ public interface RecordingRepository extends JpaRepository<Recording, Long> {
      */
     @Query("SELECT r FROM Recording r JOIN Participant p ON r.room = p.room WHERE p.userId = :userId")
     List<Recording> findByParticipantUserId(@Param("userId") Long userId);
+
+    Optional<Recording> findByFileName(String fileName);
 }

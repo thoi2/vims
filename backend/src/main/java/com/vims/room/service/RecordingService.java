@@ -9,6 +9,8 @@ import com.vims.room.repository.RecordingRepository;
 import com.vims.room.repository.RecordingCommentRepository;
 import com.vims.user.entity.User;
 import com.vims.user.repository.UserRepository;
+import com.vims.room.entity.RoomEntity;
+import com.vims.course.entity.Course;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -253,5 +255,36 @@ public class RecordingService {
         }
     }
 
+    // -------------------- 추가: 녹화 라이프사이클 메서드 3개 --------------------
+
+    /** 녹화 시작 직후 호출: fileName 기준 중복 생성 방지하여 레코드 생성 */
+    @Transactional
+    public Recording recordStarted(Long roomId, Long courseId, String fileName, String s3Key, LocalDateTime startedAt) {
+        return recordingRepository.findByFileName(fileName).orElseGet(() -> {
+            Recording r = Recording.builder()
+                .room(entityManager.getReference(RoomEntity.class, roomId))               // NOT NULL
+                .course(courseId != null ? entityManager.getReference(Course.class, courseId) : null)
+                .fileName(fileName)                                                      // UNIQUE
+                .filePath(s3Key)                                                         // 최종 S3 키 (예: recordings/xxx.mp4)
+                .startedAt(startedAt != null ? startedAt : LocalDateTime.now())
+                .build();
+            return recordingRepository.save(r);
+        });
+    }
+
+    /** 웹훅 egress_ended에서 호출: 종료 시각/길이 업데이트 */
+    @Transactional
+    public void markEnded(String fileName, LocalDateTime endedAt, Integer durationSec) {
+        recordingRepository.findByFileName(fileName).ifPresent(r -> {
+            r.setEndedAt(endedAt != null ? endedAt : LocalDateTime.now());
+            if (durationSec != null) r.setDuration(durationSec);
+        });
+    }
+
+    /** 업로더(Processor)에서 호출: 업로드 완료 후 파일 크기 업데이트 */
+    @Transactional
+    public void markUploaded(String fileName, long fileSizeBytes) {
+        recordingRepository.findByFileName(fileName).ifPresent(r -> r.setFileSize(fileSizeBytes));
+    }
 
 }

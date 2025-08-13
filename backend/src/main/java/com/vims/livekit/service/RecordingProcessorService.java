@@ -11,6 +11,8 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.*;
 
+import com.vims.room.service.RecordingService;
+
 @Service
 public class RecordingProcessorService {
   private static final Logger log = LoggerFactory.getLogger(RecordingProcessorService.class);
@@ -21,19 +23,22 @@ public class RecordingProcessorService {
   private final String minioBucket;
   private final String awsBucket;
   private final Path audioLocalDir;
+  private final RecordingService recordingService;
 
   public RecordingProcessorService(
       @Qualifier("minioS3v2") S3Client minio,
       @Qualifier("awsS3v2") S3Client aws,
       @Value("${app.minio.bucket}") String minioBucket,
       @Value("${app.aws.bucket}") String awsBucket,
-      @Value("${app.audio.localDir}") String audioLocalDir
+      @Value("${app.audio.localDir}") String audioLocalDir,
+      RecordingService recordingService
   ) {
     this.minio = minio;
     this.aws = aws;
     this.minioBucket = minioBucket;
     this.awsBucket = awsBucket;
     this.audioLocalDir = Paths.get(audioLocalDir);
+    this.recordingService = recordingService;
   }
 
   public void processRecording(String objectKey) {
@@ -79,11 +84,21 @@ public class RecordingProcessorService {
             String s3Key = "recordings/" + filename;
             log.info("AWS upload s3://{}/{}", awsBucket, s3Key);
             aws.putObject(
-                    PutObjectRequest.builder().bucket(awsBucket).key(s3Key).contentType("video/mp4").build(),
+                    PutObjectRequest.builder().bucket(awsBucket).key(s3Key).contentType("video/mp4").cacheControl("public, s-maxage=300, max-age=0").build(),
                     RequestBody.fromFile(mp4)
             );
 
+            // 업로드 후 사이즈 조회해서 DB 업데이트
+            HeadObjectResponse head = aws.headObject(HeadObjectRequest.builder()
+                .bucket(awsBucket)
+                .key(s3Key)
+                .build());
+            long size = head.contentLength() != null ? head.contentLength() : Files.size(mp4);
+
             Files.deleteIfExists(mp4);
+
+            recordingService.markUploaded(filename, size);
+
             log.info("done. audio(local): {}, video(s3): s3://{}/{}", m4a, awsBucket, s3Key);
         } catch (Exception e) {
             log.error("processRecording failed. key={}", objectKey, e);

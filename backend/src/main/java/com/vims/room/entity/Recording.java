@@ -30,9 +30,10 @@ public class Recording {
     @JoinColumn(name = "course_id")
     private Course course;
 
-    @Column(name = "file_name")
+    @Column(name = "file_name", unique = true)
     private String fileName;
 
+    // s3Key를 여기에 저장 (예: recordings/....mp4)
     @Column(name = "file_path")
     private String filePath;
 
