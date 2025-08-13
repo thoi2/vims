@@ -113,9 +113,8 @@ public class EmailService {
 
 
     public boolean isEmailVerified(String email) {
-        return
-//                verifiedEmails.getOrDefault(email, false)
-                true;
+        return verifiedEmails.getOrDefault(email, false);
+                // true;
     }
 
     public void clearEmailVerification(String email) {
