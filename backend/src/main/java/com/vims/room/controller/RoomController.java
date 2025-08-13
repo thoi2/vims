@@ -57,8 +57,8 @@ public class RoomController {
     @PostMapping("/join")
     public ResponseEntity<?> joinRoom(@Valid @RequestBody RoomJoinRequestDto request) {
         try {
-            log.info("회의실 참여 요청. roomCode: {}, participantName: {}",
-                    request.getRoomCode(), request.getParticipantName());
+            log.info("회의실 참여 요청. roomCode: {}, participantName: {}, userId: {}",
+                request.getRoomCode(), request.getParticipantName(), request.getUserId());
 
             RoomJoinResponseDto response = roomService.joinRoom(request);
             String token = liveKitService.createGuestToken(
