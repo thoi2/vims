@@ -11,6 +11,7 @@ import com.vims.user.entity.User;
 import com.vims.user.repository.UserRepository;
 import com.vims.room.entity.RoomEntity;
 import com.vims.course.entity.Course;
+import com.vims.cdn.CloudFrontSignerService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 
 import java.time.LocalDateTime;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -32,6 +34,7 @@ public class RecordingService {
     private final RecordingRepository recordingRepository;
     private final RecordingCommentRepository recordingCommentRepository;
     private final UserRepository userRepository;
+    private final CloudFrontSignerService cfSigner;
     
     @PersistenceContext
     private EntityManager entityManager;
@@ -44,18 +47,21 @@ public class RecordingService {
      */
     public Optional<RecordingResponse> getRecordingById(Long recordingId) {
         log.info("녹화 영상 {} 상세 조회 시작", recordingId);
-        
+
         try {
             // JPA의 기본 findById 메서드 사용
             Optional<Recording> recording = recordingRepository.findById(recordingId);
-            
+
             if (recording.isPresent()) {
-                return Optional.of(RecordingResponse.from(recording.get()));
+                Recording r = recording.get();
+                RecordingResponse dto = RecordingResponse.from(r);
+                dto.setFilePath(sign(r.getFilePath())); // ★ filePath를 서명 URL로 대체
+                return Optional.of(dto);
             } else {
                 log.warn("녹화 영상 {}을 찾을 수 없습니다", recordingId);
                 return Optional.empty();
             }
-            
+
         } catch (Exception e) {
             log.error("녹화 영상 {} 조회 실패", recordingId, e);
             throw new RuntimeException("녹화 영상 조회에 실패했습니다.", e);
@@ -66,18 +72,34 @@ public class RecordingService {
      * 사용자가 참여한 모든 방의 녹화 영상 조회
      */
     public RecordingListResponse getParticipantRecordings(Long userId) {
-        
+
         try {
-            List<Recording> recordings = recordingRepository.findByParticipantUserId(userId);            
+            List<Recording> recordings = recordingRepository.findByParticipantUserId(userId);
             List<RecordingResponse> recordingResponses = recordings.stream()
-                    .map(RecordingResponse::from)
+                    .map(r -> {
+                        RecordingResponse dto = RecordingResponse.from(r);
+                        dto.setFilePath(sign(r.getFilePath())); // ★ 각 항목에 서명 URL 적용
+                        return dto;
+                    })
                     .collect(Collectors.toList());
-            
+
             return RecordingListResponse.of(recordingResponses);
-            
+
         } catch (Exception e) {
             log.error("사용자 {}가 참여한 방의 녹화 영상 조회 실패", userId, e);
             throw new RuntimeException("참여한 방의 녹화 영상 목록 조회에 실패했습니다.", e);
+        }
+    }
+
+
+    // 서명 헬퍼 (실패 시 null 반환 → 프런트에서 처리)
+    private String sign(String key) {
+        try {
+            if (key == null || key.isBlank()) return null;
+            return cfSigner.signPath(key, Duration.ofMinutes(10)); // TTL 10분
+        } catch (Exception e) {
+            log.warn("Failed to sign playback URL for key={}", key, e);
+            return null;
         }
     }
 

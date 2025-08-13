@@ -67,7 +67,6 @@ public class LivekitController {
         String roomTitle = params.get("roomTitle");  // roomTitle (실제 방 제목)
         
         if (roomCode == null || roomIdStr == null) {
-            log.info("🎬 녹화 정보야 - roomCode: {}, roomTitle: {}", roomIdStr, roomCode);
             return ResponseEntity.badRequest().body(Map.of("errorMessage", "roomId and roomName are required"));
         }
 
