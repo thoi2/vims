@@ -5,9 +5,12 @@ import com.vims.notification.entity.Notification;
 import com.vims.notification.entity.NotificationType;
 import com.vims.notification.repository.EmitterRepository;
 import com.vims.notification.repository.NotificationRepository;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.time.LocalDateTime;
@@ -21,8 +24,9 @@ public class NotificationService {
     private final NotificationRepository repository;
     private final EmitterRepository emitters;
 
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW) // 새 트랜잭션 보장
     public Notification createAndPush(Long userId, NotificationType type, String message, Map<String,Object> payload){
+
         Notification n = Notification.builder()
                 .userId(userId)
                 .type(type)

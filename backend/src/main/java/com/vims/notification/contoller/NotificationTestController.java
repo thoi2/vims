@@ -29,7 +29,7 @@ public class NotificationTestController {
     @PostMapping(value = "/test", consumes = MediaType.APPLICATION_JSON_VALUE)
     public TestResp fire(@Valid @RequestBody TestReq req) throws Exception {
         String payloadJson = (req.payload() == null) ? "{}" : objectMapper.writeValueAsString(req.payload());
-
+        System.out.println("test:  " + req.payload());
         Notification n = notifications.createAndPush(
                 req.userId(),
                 req.type(),   // 서비스가 문자열 타입을 받는 경우
