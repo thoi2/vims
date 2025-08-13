@@ -19,9 +19,10 @@ public class CreateRoomRequest {
 
     private String description;
 
+    private Long courseId;
     @NotNull(message = "호스트 사용자 ID는 필수입니다")
     private Long hostUserId;  // ✅ Integer → Long으로 변경
-
+    private String courseCode;
     @NotBlank(message = "참가자 이름은 필수입니다")
     private String participantName;
 

@@ -1,5 +1,6 @@
 package com.vims.room.controller;
 
+import com.vims.notification.event.CreateRoomEvent;
 import com.vims.room.dto.*;
 import com.vims.room.entity.RoomEntity;
 import com.vims.room.service.LiveKitService;
@@ -7,6 +8,7 @@ import com.vims.room.service.RoomService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -25,12 +27,14 @@ public class RoomController {
     private final RoomService roomService;
     private final LiveKitService liveKitService;
 
+
     // ========== 기존 API들 (생략) ==========
 
     @PostMapping("/create")
     public ResponseEntity<?> createRoom(@RequestBody CreateRoomRequest request) {
         try {
             log.info("Creating room: {}", request.getTitle());
+            log.info("Creating room: {}", request);
             CreateRoomResponse response = roomService.createRoom(request);
             String token = liveKitService.createHostToken(
                     response.getRoomCode(),
@@ -43,6 +47,7 @@ public class RoomController {
             result.put("token", token);
 
             log.info("Room created successfully: {} with code: {}", response.getTitle(), response.getRoomCode());
+
             return ResponseEntity.ok(result);
 
         } catch (IllegalArgumentException e) {
@@ -57,6 +62,7 @@ public class RoomController {
     @PostMapping("/join")
     public ResponseEntity<?> joinRoom(@Valid @RequestBody RoomJoinRequestDto request) {
         try {
+
             log.info("회의실 참여 요청. roomCode: {}, participantName: {}",
                     request.getRoomCode(), request.getParticipantName());
 

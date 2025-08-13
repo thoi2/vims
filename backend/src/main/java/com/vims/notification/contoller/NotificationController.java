@@ -38,7 +38,7 @@ public class NotificationController {
         if (me==null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED); // 게스트 차단 (게스트를 알람을 안보냄)
         }
-        log.info("User: " + me.getUsername() + ", request steram, lastEventId: " + lastEventId);
+//        log.info("User: " + me.getUsername() + ", request steram, lastEventId: " + lastEventId);
         long lastId = 0L;
         if (lastEventId!=null && !lastEventId.isBlank()) {
             try{
@@ -59,12 +59,13 @@ public class NotificationController {
                         .data(notificationService.mapDto(n)));
             }
             // 3) 즉시 연결 확인(초기 핑) → Nginx 등 버퍼링 방지
-            emitter.send(SseEmitter.event().name("ping").comment("connected"));
+            emitter.send(SseEmitter.event().name("ping").comment("connected").data("ok"));
         }catch (Exception e) {
             emitter.completeWithError(e); //전송중 오류가 나면 completeWithError를 호출해 정리
             return emitter;
         }
         return emitter;
     }
+
 
 }

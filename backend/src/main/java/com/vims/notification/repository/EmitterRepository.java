@@ -1,15 +1,18 @@
 package com.vims.notification.repository;
 
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 //인메모리 Emitter 저장소
 @Component
+@Slf4j
 public class EmitterRepository {
     //클라이언트와 서버 간 SSE 연결을 얼마나 열어 둘지 Timeout 설정
     private static final long DEFAULT_TIMEOUT_MS = 60L * 60L * 1000L; // 1시간(상황에 맞게)
@@ -62,6 +65,7 @@ public class EmitterRepository {
     }
     @Scheduled(fixedDelay = 20000)
     public void keepAlive() {
+        System.out.println("SSE keepAlive: {} users / {} emitters".formatted( emitters.size(), emitters.values().stream().mapToInt(Set::size).sum()));
         for (var entry : emitters.entrySet()) {
             for (SseEmitter emitter : entry.getValue()) {
                 try {

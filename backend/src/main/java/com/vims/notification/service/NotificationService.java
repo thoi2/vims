@@ -5,6 +5,7 @@ import com.vims.notification.entity.Notification;
 import com.vims.notification.entity.NotificationType;
 import com.vims.notification.repository.EmitterRepository;
 import com.vims.notification.repository.NotificationRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,13 +21,15 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class NotificationService {
     private final NotificationRepository repository;
     private final EmitterRepository emitters;
 
     @Transactional(propagation = Propagation.REQUIRES_NEW) // 새 트랜잭션 보장
     public Notification createAndPush(Long userId, NotificationType type, String message, Map<String,Object> payload){
-
+        log.info("in createAndPush");
+        log.info("payload = {}",payload);
         Notification n = Notification.builder()
                 .userId(userId)
                 .type(type)

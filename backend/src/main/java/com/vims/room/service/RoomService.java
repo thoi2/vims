@@ -1,5 +1,6 @@
 package com.vims.room.service;
 
+import com.vims.notification.event.CreateRoomEvent;
 import com.vims.room.dto.*;
 import com.vims.room.entity.RoomEntity;
 import com.vims.room.entity.Participant;
@@ -8,6 +9,7 @@ import com.vims.room.repository.ParticipantRepository;
 import com.vims.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,7 +26,7 @@ public class RoomService {
     private final RoomRepository roomRepository;
     private final ParticipantRepository participantRepository;
     private final UserRepository userRepository;
-
+    private final ApplicationEventPublisher eventPublisher;
     // ========== 기존 메서드들 (그대로 유지) ==========
 
     @Transactional
@@ -55,6 +57,12 @@ public class RoomService {
 
             log.info("Room created: {} with code: {} by user: {}",
                     savedRoom.getTitle(), roomCode, savedRoom.getHostUserId());
+            if (request.getCourseCode() != null){
+                log.info("in create Room: 슈벌탱 왜 안돼 알림이 안돼");
+                log.info("in create Room: courseID{}, roomCode {}, roomTitle {}", request.getCourseId(),room.getRoomCode(),room.getTitle()) ;
+                eventPublisher.publishEvent(new CreateRoomEvent(request.getCourseId(),room.getTitle(),room.getRoomCode()));
+
+            }
 
             return CreateRoomResponse.builder()
                     .id(savedRoom.getId())
