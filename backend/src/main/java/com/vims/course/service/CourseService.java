@@ -7,6 +7,8 @@ import com.vims.course.entity.Course;
 import com.vims.course.entity.CourseSchedule;
 import com.vims.course.repository.CourseRepository;
 import com.vims.notification.event.EnrollmentCreatedEvent;
+import com.vims.room.entity.RoomEntity;
+import com.vims.room.repository.RoomRepository;
 import com.vims.user.entity.User;
 import com.vims.user.service.EmailService;
 import com.vims.user.service.UserService;
@@ -34,6 +36,7 @@ public class CourseService {
     private final UserService userService;
     private final EmailService emailService;
     private final ApplicationEventPublisher eventPublisher;
+    private final RoomRepository roomRepository;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -251,6 +254,29 @@ public class CourseService {
         
         // 코스 삭제 (CASCADE로 인해 course_students, course_schedules도 자동 삭제됨)
         courseRepository.deleteById(courseId);
+    }
+
+    // courseId로 해당 코스의 오늘 생성된 방이 조인 가능한지 확인
+    public boolean isJoinable(String courseId) {
+        try {
+            Long courseIdLong = Long.parseLong(courseId);
+            
+            // courseId와 오늘 날짜로 해당 코스의 방들을 찾기 (최신순 정렬)
+            List<RoomEntity> rooms = roomRepository.findTodayRoomsByCourseId(courseIdLong);
+            
+            // 오늘 생성된 방이 없으면 조인 불가능
+            if (rooms.isEmpty()) {
+                return false;
+            }
+            
+            // 가장 최신 방(첫 번째)이 닫혀있지 않으면 조인 가능
+            RoomEntity latestRoom = rooms.get(0);
+            return latestRoom.getIsClosed() == null || !latestRoom.getIsClosed();
+            
+        } catch (NumberFormatException e) {
+            // courseId가 숫자가 아니면 조인 불가능
+            return false;
+        }
     }
 
 

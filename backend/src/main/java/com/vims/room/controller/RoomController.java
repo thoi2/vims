@@ -11,6 +11,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Map;
@@ -260,6 +263,7 @@ public class RoomController {
             }
 
             liveKitService.deleteRoom(roomCode);
+            roomService.endRoom(roomCode);
 
             log.info("세션(룸) 삭제 완료: roomCode={}", roomCode);
             return ResponseEntity.ok().body("세션(룸) 삭제 완료");

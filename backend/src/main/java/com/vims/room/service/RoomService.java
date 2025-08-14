@@ -52,13 +52,14 @@ public class RoomService {
             room.setScheduledEndTime(request.getScheduledEndTime());
             room.setIsOpenToEveryone(request.getIsOpenToEveryone());
             room.setCreatedAt(LocalDateTime.now());
+            room.setCourseId(request.getCourseId());
+            room.setIsClosed(false);
 
             RoomEntity savedRoom = roomRepository.save(room);
 
             log.info("Room created: {} with code: {} by user: {}",
                     savedRoom.getTitle(), roomCode, savedRoom.getHostUserId());
             if (request.getCourseCode() != null){
-                log.info("in create Room: 슈벌탱 왜 안돼 알림이 안돼");
                 log.info("in create Room: courseID{}, roomCode {}, roomTitle {}", request.getCourseId(),room.getRoomCode(),room.getTitle()) ;
                 eventPublisher.publishEvent(new CreateRoomEvent(request.getCourseId(),room.getTitle(),room.getRoomCode()));
 
@@ -242,16 +243,13 @@ public class RoomService {
     /**
      * 회의실 종료 처리 (rooms 테이블 업데이트)
      */
-    private boolean endRoom(RoomEntity room, LocalDateTime endTime) {
+    @Transactional
+    public boolean endRoom(String roomCode) {
         try {
-            // actualEndTime 필드가 있다면 설정
-            // room.setActualEndTime(endTime);
+            RoomEntity room = roomRepository.findByRoomCode(roomCode)
+                    .orElseThrow(() -> new IllegalArgumentException("해당 코드의 방이 없습니다: " + roomCode));
 
-            // status 필드가 있다면 설정
-            // room.setStatus("ENDED");
-
-            // 현재는 scheduledEndTime만 업데이트
-            room.setScheduledEndTime(endTime);
+            room.setIsClosed(true);
             roomRepository.save(room);
 
             return true;
