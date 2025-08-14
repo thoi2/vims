@@ -57,14 +57,14 @@ public class RoomService {
 
             RoomEntity savedRoom = roomRepository.save(room);
 
-            // ✅ 호스트를 Participant로 자동 추가
-            Participant hostParticipant = new Participant();
-            hostParticipant.setRoom(savedRoom);
-            hostParticipant.setUserId(request.getHostUserId()); // 로그인 유저 ID
-            hostParticipant.setGuestName(null);
-            hostParticipant.setJoinedAt(LocalDateTime.now());
-            hostParticipant.setIsPresenter(true); // 호스트는 presenter로 지정 가능(옵션)
-            participantRepository.save(hostParticipant);
+//            // ✅ 호스트를 Participant로 자동 추가
+//            Participant hostParticipant = new Participant();
+//            hostParticipant.setRoom(savedRoom);
+//            hostParticipant.setUserId(request.getHostUserId()); // 로그인 유저 ID
+//            hostParticipant.setGuestName(null);
+//            hostParticipant.setJoinedAt(LocalDateTime.now());
+//            hostParticipant.setIsPresenter(true); // 호스트는 presenter로 지정 가능(옵션)
+//            participantRepository.save(hostParticipant);
 
             log.info("Room created: {} with code: {} by user: {}",
                     savedRoom.getTitle(), roomCode, savedRoom.getHostUserId());
