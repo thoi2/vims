@@ -18,12 +18,23 @@ public class RecordingResponse {
     private LocalDateTime startedAt;
     private LocalDateTime createdAt;
 
-    public static RecordingResponse from(Recording recording) {
+    /** 엔티티 -> DTO(원본 filePath = s3Key 그대로) */
+    public static RecordingResponse from(Recording r) {
         return RecordingResponse.builder()
-                .id(recording.getId())
-                .filePath(recording.getFilePath())
-                .startedAt(recording.getStartedAt())
-                .createdAt(recording.getCreatedAt())
+                .id(r.getId())
+                .filePath(r.getFilePath())
+                .startedAt(r.getStartedAt())
+                .createdAt(r.getCreatedAt())
+                .build();
+    }
+
+    /** 서명된 URL까지 만들어 바로 DTO로 */
+    public static RecordingResponse ofSigned(Recording r, String signedUrl) {
+        return RecordingResponse.builder()
+                .id(r.getId())
+                .filePath(signedUrl)
+                .startedAt(r.getStartedAt())
+                .createdAt(r.getCreatedAt())
                 .build();
     }
 }

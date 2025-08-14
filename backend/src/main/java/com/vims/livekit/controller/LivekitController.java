@@ -2,7 +2,6 @@ package com.vims.livekit.controller;
 
 import java.util.Map;
 import java.util.HashMap;
-import java.util.concurrent.CompletableFuture;
 import java.time.format.DateTimeFormatter;
 import java.time.LocalDateTime;
 
@@ -10,16 +9,15 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import com.vims.livekit.service.LiveKitEgressService;
+import com.vims.room.service.RecordingService;
 
 import io.livekit.server.AccessToken;
 import io.livekit.server.RoomJoin;
 import io.livekit.server.RoomName;
-import io.livekit.server.WebhookReceiver;
 import livekit.LivekitWebhook.WebhookEvent;
 
 import lombok.RequiredArgsConstructor;
@@ -38,6 +36,7 @@ public class LivekitController {
 	private String LIVEKIT_API_SECRET;
 
 	private final LiveKitEgressService egressService;
+    private final RecordingService recordingService;
 
 	/**
 	 * @param params JSON object with roomName and participantName
@@ -63,11 +62,19 @@ public class LivekitController {
 	/** 녹화 시작(발화자 자동 포커스) */
     @PostMapping("/egress/start")
     public ResponseEntity<Map<String, String>> startRecording(@RequestBody Map<String, String> params) {
+        String roomIdStr = params.get("roomId");
         String roomCode = params.get("roomName");    // roomCode (Q3GSF4)
         String roomTitle = params.get("roomTitle");  // roomTitle (실제 방 제목)
         
-        if (roomCode == null) {
-            return ResponseEntity.badRequest().body(Map.of("errorMessage", "roomName is required"));
+        if (roomCode == null || roomIdStr == null) {
+            return ResponseEntity.badRequest().body(Map.of("errorMessage", "roomId and roomName are required"));
+        }
+
+        Long roomId;
+        try {
+            roomId = Long.parseLong(roomIdStr);
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body(Map.of("errorMessage", "roomId must be a number"));
         }
 
         try {
@@ -76,19 +83,24 @@ public class LivekitController {
             // 🆕 파일명 생성: "roomTitle_YYYYMMDD_HHMMSS.mp4"
             String fileName = generateRecordingFileName(roomTitle, roomCode);
             String filePath = "vims/recordings/" + fileName;
+            // 최종 저장할 S3 키 (DB filePath에 넣을 값)
+            String s3Key = "recordings/" + fileName;
             
             log.info("📁 생성된 파일명: {}", fileName);
             log.info("📂 저장 경로: {}", filePath);
             
             // LiveKit Egress 서비스로 녹화 시작
             String egressId = egressService.startRoomComposite(roomCode, filePath);
+
+            // ★ 시작 레코드 생성 (status 없이도 OK)
+            recordingService.recordStarted(
+                roomId, /*courseId=*/ null,
+                fileName, s3Key, LocalDateTime.now()
+            );
             
             // 응답 데이터 구성
             Map<String, String> result = new HashMap<>();
             result.put("egressId", egressId);
-            result.put("fileName", fileName);
-            result.put("filePath", filePath);
-            result.put("roomCode", roomCode);
             result.put("roomTitle", roomTitle);
             
             log.info("✅ 녹화 시작 성공 - egressId: {}, fileName: {}", egressId, fileName);

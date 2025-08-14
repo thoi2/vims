@@ -1,6 +1,8 @@
 package com.vims.livekit.controller;
 
 import java.util.concurrent.CompletableFuture;
+import java.time.LocalDateTime;
+import java.nio.file.Paths;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
@@ -10,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.vims.livekit.service.RecordingProcessorService;
+import com.vims.room.service.RecordingService;
 
 import io.livekit.server.WebhookReceiver;
 import livekit.LivekitWebhook.WebhookEvent;
@@ -28,6 +31,7 @@ public class LivekitWebhookController {
     private String livekitApiSecret;
 
     private final RecordingProcessorService processorService;
+    private final RecordingService recordingService;
 
     /**
      * LiveKit Webhook endpoint.
@@ -66,11 +70,18 @@ public class LivekitWebhookController {
             // 파일 결과가 여러 개인 경우 모두 처리
             info.getFileResultsList().forEach(file -> {
                 final String key = file.getFilename(); // 예: openvidu-call/recordings/.../xxx.mp4
+                final String fileName = Paths.get(key).getFileName().toString(); // 팀미팅_...mp4
+                final double d = file.getDuration();
+                final Integer durationSec = d > 0 ? (int) Math.round(d) : null;
                 log.info("egress_ended file result: {}", key);
+
+                // 종료 업데이트
+                recordingService.markEnded(fileName, LocalDateTime.now(), durationSec);
 
                 // 웹훅 응답은 빠르게, 실제 처리는 비동기로
                 CompletableFuture.runAsync(() -> {
                     try {
+                        Thread.sleep(800); // 0.8초 정도 딜레이
                         processorService.processRecording(key);
                     } catch (Exception ex) {
                         log.error("processRecording failed for key={}: {}", key, ex.getMessage(), ex);

@@ -12,6 +12,7 @@ services:
       - ${ENV_FILE:-.env.dev}
     volumes:
       - /var/local/vims/audio:/var/local/vims/audio  # 오디오 로컬 보존
+      - ./secrets/cf-private-pkcs8.pem:/run/secrets/cf-private-pkcs8.pem:ro
     environment:
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/vims
       - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME}
@@ -34,6 +35,10 @@ services:
       - MINIO_BUCKET_NAME=openvidu-appdata
       - MINIO_REGION=us-east-1
       - AUDIO_LOCAL_DIR=/var/local/vims/audio
+      - CDN_DOMAIN=www.vims502.shop
+      - CDN_KEY_PAIR_ID=${CDN_KEY_PAIR_ID}           # (CloudFront Public key ID)
+      - CF_PRIVATE_KEY_PATH=/run/secrets/cf-private-pkcs8.pem
+      - AWS_JAVA_V1_DISABLE_DEPRECATION_ANNOUNCEMENT=true
 
     depends_on:
       mysql:

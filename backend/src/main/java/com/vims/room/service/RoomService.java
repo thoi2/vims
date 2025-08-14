@@ -290,7 +290,12 @@ public class RoomService {
 
         // 항상 게스트로 처리
         participant.setGuestName(request.getParticipantName());  // 게스트 이름
-        participant.setUserId(null);                              // userId는 null
+        if (request.getUserId() != null) {
+            participant.setUserId(request.getUserId());
+        } else {
+            participant.setUserId(null);  // 게스트는 userId가 null
+        }
+        
 
         return participant;
     }
@@ -317,5 +322,35 @@ public class RoomService {
                 .scheduledEndTime(room.getScheduledEndTime())
                 .createdAt(room.getCreatedAt())
                 .build();
+    }
+
+    /** Host를 participants 테이블에 즉시 추가 */
+    @Transactional
+    public void addHostAsParticipant(Long roomId, Long hostUserId) {
+        if (roomId == null || hostUserId == null) {
+            log.warn("addHostAsParticipant skipped: roomId={}, hostUserId={}", roomId, hostUserId);
+            return;
+        }
+
+        // 중복 방지
+        boolean exists = participantRepository.existsByRoomIdAndUserId(roomId, hostUserId);
+        if (exists) {
+            log.info("Host already present in participants: roomId={}, userId={}", roomId, hostUserId);
+            return;
+        }
+
+        // 조회 쿼리 없이 프록시로 참조만 가져와도 OK (외래키만 필요한 경우)
+        RoomEntity roomRef = roomRepository.getReferenceById(roomId);
+
+        Participant p = new Participant();
+        p.setRoom(roomRef);
+        p.setUserId(hostUserId);
+        p.setJoinedAt(LocalDateTime.now());
+        p.setIsPresenter(true);
+        p.setTotalDuration(0);
+
+        participantRepository.save(p);
+        log.info("Host inserted into participants: roomId={}, userId={}",
+                roomId, hostUserId);
     }
 }

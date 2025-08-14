@@ -178,3 +178,6 @@ local.properties
 .cache-main
 .scala_dependencies
 .worksheet
+
+# CloudFront private key
+secrets/
