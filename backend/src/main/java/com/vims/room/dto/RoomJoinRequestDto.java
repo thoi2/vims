@@ -14,5 +14,6 @@ public class RoomJoinRequestDto {
     @Size(max = 100, message = "참가자 이름은 100자 이하여야 합니다")
     private String participantName;
 
+    // 게스트는 null
     private Long userId;
 }

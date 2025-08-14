@@ -22,4 +22,6 @@ public interface ParticipantRepository extends JpaRepository<Participant, Long> 
         @Param("roomId") Long roomId, 
         @Param("userId") Long userId
     );
+
+    boolean existsByRoomIdAndUserId(Long roomId, Long userId);
 }

@@ -42,17 +42,18 @@ spring:
       ddl-auto: update
       naming:
         physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
-        format_sql: true
-        use_sql_comments: true
+        format_sql: false
+        use_sql_comments: false
+    open-in-view: false #SSE 때문에 설정
   
   # Redis Configuration for session management
   data:
     redis:
       host: ${SPRING_DATA_REDIS_HOST:redis}
-      port: 6379
+      port: 6380
       timeout: 2000ms
       lettuce:
         pool:
@@ -63,8 +64,8 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: vimsA502@gmail.com
-    password: bmhi vdfp xedj mmxb
+    username: svims502@gmail.com
+    password: bvkw itte sann usgs
     properties:
       mail:
         smtp:
@@ -91,6 +92,7 @@ livekit:
   api:
     key: ${LIVEKIT_API_KEY}
     secret: ${LIVEKIT_API_SECRET}
+  base-url: ${LIVEKIT_BASE_URL:http://127.0.0.1:7880}
 
 # Actuator for health checks
 management:
@@ -101,12 +103,16 @@ management:
   endpoint:
     health:
       show-details: when-authorized
+      probes:
+        enabled: true
+  health:
+    mail:
+      enabled: false   # 메일 헬스체크 제외 (로그 소음 방지)
 
 # Logging Configuration
 logging:
   level:
     com.vims: INFO
-    org.kurento: WARN
     org.springframework.web.socket: WARN
     org.hibernate.SQL: WARN
     org.hibernate.type.descriptor.sql.BasicBinder: WARN
@@ -114,7 +120,7 @@ logging:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
     file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
 
-# AWS S3 Configuration
+# AWS S3 Configuration (기존 이미지 업로드 - v1 SDK)
 cloud:
   aws:
     credentials:
@@ -126,3 +132,31 @@ cloud:
       static: ${AWS_REGION:ap-northeast-2}
     stack:
       auto: false
+
+# MinIO & AWS (녹화 파이프라인 - v2 SDK)
+app:
+  audio:
+    localDir: ${AUDIO_LOCAL_DIR:/var/local/vims/audio}  # 로컬 오디오 보존 경로
+  minio:
+    endpoint: ${MINIO_ENDPOINT:http://host.docker.internal:9000}  # 컨테이너→호스트 접근
+    accessKey: ${MINIO_ACCESS_KEY}
+    secretKey: ${MINIO_SECRET_KEY}
+    region: ${MINIO_REGION:us-east-1}
+    bucket: ${MINIO_BUCKET_NAME:openvidu-appdata}
+    forcePathStyle: true
+  aws:
+    bucket: ${AWS_BUCKET_NAME}
+    region: ${AWS_REGION:ap-northeast-2}
+    accessKey: ${AWS_ACCESS_KEY:}      # IAM Role 쓰면 비워둬도 됨
+    secretKey: ${AWS_SECRET_KEY:}
+
+# OpenVidu Server REST API 접속 설정
+openvidu:
+  base-url: "http://127.0.0.1:7880"
+  secret: ${OPENVIDU_SECRET}
+cdn:
+  domain: ${CDN_DOMAIN:www.vims502.shop}
+  keyPairId: ${CDN_KEY_PAIR_ID}   # CloudFront Public key ID
+  privateKey:
+    path: ${CF_PRIVATE_KEY_PATH:}    # 파일 마운트 방식
+    base64: ${CF_PRIVATE_KEY_B64:}   # 또는 BASE64 본문 전달

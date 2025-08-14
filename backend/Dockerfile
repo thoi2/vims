@@ -1,43 +1,49 @@
-# Multi-stage build for Spring Boot application
+# =========================
+# 1) Build stage (Gradle)
+# =========================
 FROM gradle:8.5-jdk17 AS builder
 
 WORKDIR /app
 
-# Copy gradle files for dependency caching
+# Gradle 캐싱 최적화
 COPY build.gradle.kts settings.gradle.kts ./
 COPY gradle gradle
-
-# Download dependencies
 RUN gradle dependencies --no-daemon
 
-# Copy source code
+# 소스 복사 & 빌드
 COPY src src
-
-# Build the application
 RUN gradle build --no-daemon -x test
 
-# Runtime stage
+# =========================
+# 2) Runtime stage (JRE)
+# =========================
 FROM eclipse-temurin:17-jre
 
 WORKDIR /app
 
-# Create non-root user for security
-RUN addgroup --system spring && adduser --system spring --ingroup spring
+# 보안상 non-root 사용자
+RUN addgroup --system spring && adduser --system --ingroup spring spring
 
-# Copy the built jar from builder stage
-COPY --from=builder /app/build/libs/*.jar app.jar
+# ---- ffmpeg + curl 설치 (중요) ----
+# - ffmpeg: 오디오 추출용
+# - curl  : 헬스체크용 (Actuator ping)
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg curl \
+ && rm -rf /var/lib/apt/lists/*
 
-# Change ownership to spring user
-RUN chown spring:spring app.jar
+# 빌드 산출물 복사
+COPY --from=builder /app/build/libs/*.jar /app/app.jar
 
+# 권한 설정
+RUN chown spring:spring /app/app.jar
 USER spring:spring
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-  CMD curl -f http://localhost:8080/actuator/health || exit 1
+# 헬스체크 (liveness 사용)
+HEALTHCHECK --interval=30s --timeout=3s --start-period=15s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:8081/actuator/health/liveness | grep -q '"status":"UP"' || exit 1
 
-# Expose port
-EXPOSE 8080
+# 컨테이너 포트
+EXPOSE 8081
 
-# Run the application
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# 실행
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

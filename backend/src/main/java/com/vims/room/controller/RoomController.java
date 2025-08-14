@@ -11,6 +11,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Map;
@@ -32,6 +35,13 @@ public class RoomController {
         try {
             log.info("Creating room: {}", request.getTitle());
             CreateRoomResponse response = roomService.createRoom(request);
+
+            // 2) ★ Host를 participants 에 즉시 추가
+            roomService.addHostAsParticipant(
+                    response.getId(),                       // 생성된 roomId
+                    request.getHostUserId()             // hostUserId
+            );
+
             String token = liveKitService.createHostToken(
                     response.getRoomCode(),
                     request.getParticipantName(),
@@ -57,8 +67,8 @@ public class RoomController {
     @PostMapping("/join")
     public ResponseEntity<?> joinRoom(@Valid @RequestBody RoomJoinRequestDto request) {
         try {
-            log.info("회의실 참여 요청. roomCode: {}, participantName: {}",
-                    request.getRoomCode(), request.getParticipantName());
+            log.info("회의실 참여 요청. roomCode: {}, participantName: {}, userId: {}",
+                request.getRoomCode(), request.getParticipantName(), request.getUserId());
 
             RoomJoinResponseDto response = roomService.joinRoom(request);
             String token = liveKitService.createGuestToken(
@@ -253,6 +263,7 @@ public class RoomController {
             }
 
             liveKitService.deleteRoom(roomCode);
+            roomService.endRoom(roomCode);
 
             log.info("세션(룸) 삭제 완료: roomCode={}", roomCode);
             return ResponseEntity.ok().body("세션(룸) 삭제 완료");

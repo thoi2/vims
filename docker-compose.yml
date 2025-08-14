@@ -3,25 +3,42 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    user: "100:101"                 # 컨테이너 실행 UID:GID 명시 (일관성)
     ports:
-      - "8081:8081"
+      - "8081:8081"                 # 백엔드 포트
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     env_file:
       - ${ENV_FILE:-.env.dev}
+    volumes:
+      - /var/local/vims/audio:/var/local/vims/audio  # 오디오 로컬 보존
+      - ./secrets/cf-private-pkcs8.pem:/run/secrets/cf-private-pkcs8.pem:ro
     environment:
-      - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL}
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/vims
       - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME}
       - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD}
-      - SPRING_DATA_REDIS_HOST=${SPRING_DATA_REDIS_HOST}
+      - SPRING_DATA_REDIS_HOST=redis
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
       - GOOGLE_REDIRECT_URI=${GOOGLE_REDIRECT_URI}
       - LIVEKIT_API_KEY=${LIVEKIT_API_KEY}
       - LIVEKIT_API_SECRET=${LIVEKIT_API_SECRET}
+      - LIVEKIT_BASE_URL=${LIVEKIT_BASE_URL}
       - JWT_SECRET=${JWT_SECRET}
       - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
       - AWS_SECRET_KEY=${AWS_SECRET_KEY}
       - AWS_BUCKET_NAME=${AWS_BUCKET_NAME}
       - AWS_REGION=${AWS_REGION:-us-east-1}
+      - MINIO_ENDPOINT=http://host.docker.internal:9000
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
+      - MINIO_BUCKET_NAME=openvidu-appdata
+      - MINIO_REGION=us-east-1
+      - AUDIO_LOCAL_DIR=/var/local/vims/audio
+      - CDN_DOMAIN=www.vims502.shop
+      - CDN_KEY_PAIR_ID=${CDN_KEY_PAIR_ID}           # (CloudFront Public key ID)
+      - CF_PRIVATE_KEY_PATH=/run/secrets/cf-private-pkcs8.pem
+      - AWS_JAVA_V1_DISABLE_DEPRECATION_ANNOUNCEMENT=true
 
     depends_on:
       mysql:
@@ -54,6 +71,7 @@ services:
 
   redis:
     image: redis:latest
+    command: ["redis-server", "--port", "6380", "--save", "60", "1000"]
     ports:
       - "6380:6380"
     volumes:

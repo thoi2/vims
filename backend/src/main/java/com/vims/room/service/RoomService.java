@@ -1,5 +1,6 @@
 package com.vims.room.service;
 
+import com.vims.notification.event.CreateRoomEvent;
 import com.vims.room.dto.*;
 import com.vims.room.entity.RoomEntity;
 import com.vims.room.entity.Participant;
@@ -8,6 +9,7 @@ import com.vims.room.repository.ParticipantRepository;
 import com.vims.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,7 +26,7 @@ public class RoomService {
     private final RoomRepository roomRepository;
     private final ParticipantRepository participantRepository;
     private final UserRepository userRepository;
-
+    private final ApplicationEventPublisher eventPublisher;
     // ========== 기존 메서드들 (그대로 유지) ==========
 
     @Transactional
@@ -50,6 +52,8 @@ public class RoomService {
             room.setScheduledEndTime(request.getScheduledEndTime());
             room.setIsOpenToEveryone(request.getIsOpenToEveryone());
             room.setCreatedAt(LocalDateTime.now());
+            room.setCourseId(request.getCourseId());
+            room.setIsClosed(false);
 
             RoomEntity savedRoom = roomRepository.save(room);
 
@@ -64,6 +68,11 @@ public class RoomService {
 
             log.info("Room created: {} with code: {} by user: {}",
                     savedRoom.getTitle(), roomCode, savedRoom.getHostUserId());
+            if (request.getCourseCode() != null){
+                log.info("in create Room: courseID{}, roomCode {}, roomTitle {}", request.getCourseId(),room.getRoomCode(),room.getTitle()) ;
+                eventPublisher.publishEvent(new CreateRoomEvent(request.getCourseId(),room.getTitle(),room.getRoomCode()));
+
+            }
 
             return CreateRoomResponse.builder()
                     .id(savedRoom.getId())
@@ -169,6 +178,12 @@ public class RoomService {
 
     // ========== ✅ 새로 추가: 통합된 나가기 처리 ==========
 
+
+    /**
+     * ✅ 단순한 개별 나가기 처리 (호스트 분기 완전 제거)
+     */
+    // RoomService.java - 호스트 감지 로직 제거, 단순한 개별 처리만
+
     /**
      * ✅ 단순한 개별 나가기 처리 (호스트 감지 제거)
      */
@@ -203,6 +218,7 @@ public class RoomService {
      */
     private int updateParticipantLeftTime(Long roomId, RoomLeaveRequestDto request, LocalDateTime leftAt) {
         List<Participant> activeParticipants = participantRepository.findByRoomIdAndLeftAtIsNull(roomId);
+
         int updatedCount = 0;
 
         for (Participant participant : activeParticipants) {
@@ -241,20 +257,16 @@ public class RoomService {
         return updatedCount;
     }
 
-
     /**
      * 회의실 종료 처리 (rooms 테이블 업데이트)
      */
-    private boolean endRoom(RoomEntity room, LocalDateTime endTime) {
+    @Transactional
+    public boolean endRoom(String roomCode) {
         try {
-            // actualEndTime 필드가 있다면 설정
-            // room.setActualEndTime(endTime);
+            RoomEntity room = roomRepository.findByRoomCode(roomCode)
+                    .orElseThrow(() -> new IllegalArgumentException("해당 코드의 방이 없습니다: " + roomCode));
 
-            // status 필드가 있다면 설정
-            // room.setStatus("ENDED");
-
-            // 현재는 scheduledEndTime만 업데이트
-            room.setScheduledEndTime(endTime);
+            room.setIsClosed(true);
             roomRepository.save(room);
 
             return true;
@@ -286,6 +298,7 @@ public class RoomService {
         return sb.toString();
     }
 
+
     private RoomInfoDto convertToRoomInfoDto(RoomEntity room) {
         String hostName = "Unknown";
         if (room.getHostUserId() != null) {
@@ -308,5 +321,35 @@ public class RoomService {
                 .scheduledEndTime(room.getScheduledEndTime())
                 .createdAt(room.getCreatedAt())
                 .build();
+    }
+
+    /** Host를 participants 테이블에 즉시 추가 */
+    @Transactional
+    public void addHostAsParticipant(Long roomId, Long hostUserId) {
+        if (roomId == null || hostUserId == null) {
+            log.warn("addHostAsParticipant skipped: roomId={}, hostUserId={}", roomId, hostUserId);
+            return;
+        }
+
+        // 중복 방지
+        boolean exists = participantRepository.existsByRoomIdAndUserId(roomId, hostUserId);
+        if (exists) {
+            log.info("Host already present in participants: roomId={}, userId={}", roomId, hostUserId);
+            return;
+        }
+
+        // 조회 쿼리 없이 프록시로 참조만 가져와도 OK (외래키만 필요한 경우)
+        RoomEntity roomRef = roomRepository.getReferenceById(roomId);
+
+        Participant p = new Participant();
+        p.setRoom(roomRef);
+        p.setUserId(hostUserId);
+        p.setJoinedAt(LocalDateTime.now());
+        p.setIsPresenter(true);
+        p.setTotalDuration(0);
+
+        participantRepository.save(p);
+        log.info("Host inserted into participants: roomId={}, userId={}",
+                roomId, hostUserId);
     }
 }

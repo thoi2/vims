@@ -113,13 +113,17 @@ public class EmailService {
 
 
     public boolean isEmailVerified(String email) {
-        return
-//                verifiedEmails.getOrDefault(email, false)
-                true;
+        return verifiedEmails.getOrDefault(email, false);
+                // true;
     }
 
     public void clearEmailVerification(String email) {
         verifiedEmails.remove(email);
+    }
+
+    // 내부 공용 코드 생성기 (외부 서비스에서도 사용)
+    public String generateRandomCode(int length) {
+        return generateSecureCode(length);
     }
 
     private String generateSecureCode(int length) {
