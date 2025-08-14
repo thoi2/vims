@@ -15,4 +15,6 @@ public class RoomLeaveRequestDto {
     
     @NotBlank(message = "참가자 이름은 필수입니다")
     private String participantName;
+
+    Long userId;
 }
