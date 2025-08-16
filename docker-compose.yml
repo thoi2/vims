@@ -14,7 +14,6 @@ services:
       - /var/local/vims/audio:/var/local/vims/audio        # 오디오 공유 (호스트 고정 경로)
       - ./secrets/cf-private-pkcs8.pem:/run/secrets/cf-private-pkcs8.pem:ro
     environment:
-      - SPRING_JPA_HIBERNATE_DDL_AUTO=validate
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/vims
       - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME}
       - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD}

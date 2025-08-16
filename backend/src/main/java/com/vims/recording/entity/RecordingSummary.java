@@ -7,6 +7,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.time.LocalDateTime;
 
 @Entity
@@ -19,8 +22,9 @@ public class RecordingSummary {
     @Column(name = "recording_id", nullable = false)
     private Integer recordingId;
 
-    @Lob
-    @Column(name = "summary")
+    // MEDIUMTEXT 매핑 (DDL: MEDIUMTEXT, Hibernate 타입: LONGVARCHAR)
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
+    @Column(name = "summary", columnDefinition = "MEDIUMTEXT")
     private String summary;
 
     @Enumerated(EnumType.STRING)
