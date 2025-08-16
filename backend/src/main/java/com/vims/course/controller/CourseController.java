@@ -98,7 +98,13 @@ public class CourseController {
         List<CourseResponse> responses = courseService.findEnrolledCourses(user.getId());
         return ResponseEntity.ok(responses);
     }
-    
+
+    //미팅카드에서 조인 가능한 방 확인
+    @GetMapping("/joinable/{courseId}")
+    public ResponseEntity<Boolean> isJoinableCourse(@PathVariable("courseId") String courseId) {
+        boolean joinable = courseService.isJoinable(courseId);
+        return ResponseEntity.ok(joinable);
+    }
     // 수강신청 삭제 (수강 탈퇴)
     @DeleteMapping("/student/withdraw/{courseId}")
     public ResponseEntity<?> withdrawFromCourse(@AuthenticationPrincipal User user,

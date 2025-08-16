@@ -52,13 +52,23 @@ public class RoomService {
             room.setScheduledEndTime(request.getScheduledEndTime());
             room.setIsOpenToEveryone(request.getIsOpenToEveryone());
             room.setCreatedAt(LocalDateTime.now());
+            room.setCourseId(request.getCourseId());
+            room.setIsClosed(false);
 
             RoomEntity savedRoom = roomRepository.save(room);
+
+//            // ✅ 호스트를 Participant로 자동 추가
+//            Participant hostParticipant = new Participant();
+//            hostParticipant.setRoom(savedRoom);
+//            hostParticipant.setUserId(request.getHostUserId()); // 로그인 유저 ID
+//            hostParticipant.setGuestName(null);
+//            hostParticipant.setJoinedAt(LocalDateTime.now());
+//            hostParticipant.setIsPresenter(true); // 호스트는 presenter로 지정 가능(옵션)
+//            participantRepository.save(hostParticipant);
 
             log.info("Room created: {} with code: {} by user: {}",
                     savedRoom.getTitle(), roomCode, savedRoom.getHostUserId());
             if (request.getCourseCode() != null){
-                log.info("in create Room: 슈벌탱 왜 안돼 알림이 안돼");
                 log.info("in create Room: courseID{}, roomCode {}, roomTitle {}", request.getCourseId(),room.getRoomCode(),room.getTitle()) ;
                 eventPublisher.publishEvent(new CreateRoomEvent(request.getCourseId(),room.getTitle(),room.getRoomCode()));
 
@@ -86,6 +96,7 @@ public class RoomService {
             throw new RuntimeException("회의실 생성에 실패했습니다", e);
         }
     }
+
 
     public Optional<RoomEntity> findByRoomCode(String roomCode) {
         return roomRepository.findByRoomCode(roomCode);
@@ -132,16 +143,37 @@ public class RoomService {
             throw new IllegalArgumentException("회의실 정원이 초과되었습니다");
         }
 
-        // 3. 참여자 정보 저장 (게스트로 간주)
+        // 3. 로그인 유저 여부 판단 후 참가자 생성
         Participant participant = createParticipant(room, request);
-        participant = participantRepository.save(participant);
+        participantRepository.save(participant);
 
-        // 4. 참여자 정보만 반환 (LiveKit 토큰은 컨트롤러에서 처리)
+        // 4. 응답
         return RoomJoinResponseDto.builder()
                 .roomName(room.getTitle())
-                .participantName(request.getParticipantName())
+                .participantName(participant.getDisplayName()) // 로그인 유저면 username
                 .participantId(participant.getId())
                 .build();
+    }
+
+    /**
+     * userId가 있으면 로그인 유저, 없으면 게스트로 참가자 생성
+     */
+    private Participant createParticipant(RoomEntity room, RoomJoinRequestDto request) {
+        Participant participant = new Participant();
+        participant.setRoom(room);
+        participant.setJoinedAt(LocalDateTime.now());
+
+        if (request.getUserId() != null) {
+            // 로그인 유저
+            participant.setUserId(request.getUserId());
+            participant.setGuestName(null);
+        } else {
+            // 게스트
+            participant.setUserId(null);
+            participant.setGuestName(request.getParticipantName());
+        }
+
+        return participant;
     }
 
     // ========== ✅ 새로 추가: 통합된 나가기 처리 ==========
@@ -157,27 +189,23 @@ public class RoomService {
      */
     @Transactional
     public LeaveRoomResponse leaveRoom(RoomLeaveRequestDto request) {
-        log.info("참가자 나가기 처리. roomCode: {}, participantName: {}",
-                request.getRoomCode(), request.getParticipantName());
+        log.info("참가자 나가기 처리 요청: {}", request);
 
         LocalDateTime leftAt = LocalDateTime.now();
 
-        // 1. 회의실 존재 확인
+        // 회의실 존재 여부 확인
         RoomEntity room = roomRepository.findByRoomCode(request.getRoomCode())
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 회의실입니다: " + request.getRoomCode()));
 
-        // 2. 참가자 나가기 시간 업데이트
-        int updatedRows = updateParticipantLeftTime(room.getId(), request.getParticipantName(), leftAt);
+        // userId 우선 매칭 방식으로 참가자 퇴장 처리
+        int updatedRows = updateParticipantLeftTime(room.getId(), request, leftAt);
 
         if (updatedRows == 0) {
-            log.warn("업데이트할 참가자를 찾을 수 없음. roomCode: {}, participantName: {}",
-                    request.getRoomCode(), request.getParticipantName());
-        } else {
-            log.info("참가자 나가기 시간 업데이트 완료. updatedRows: {}", updatedRows);
+            log.warn("업데이트할 참가자를 찾을 수 없음. 요청: {}", request);
         }
 
         return new LeaveRoomResponse(
-                true,
+                updatedRows > 0,
                 "참가자 나가기 기록이 업데이트되었습니다.",
                 request.getParticipantName(),
                 request.getRoomCode(),
@@ -186,72 +214,59 @@ public class RoomService {
     }
 
     /**
-     * ✅ 참가자 업데이트 로직 수정 (userId 기반 + totalDuration 계산)
+     * ✅ userId가 있으면 로그인 유저 우선 처리, 없으면 guestName 비교
      */
-    private int updateParticipantLeftTime(Long roomId, String participantName, LocalDateTime leftAt) {
-        // 활성 참가자들 조회
+    private int updateParticipantLeftTime(Long roomId, RoomLeaveRequestDto request, LocalDateTime leftAt) {
         List<Participant> activeParticipants = participantRepository.findByRoomIdAndLeftAtIsNull(roomId);
 
         int updatedCount = 0;
 
-        log.debug("활성 참가자 수: {}, 찾는 이름: '{}'", activeParticipants.size(), participantName);
-
         for (Participant participant : activeParticipants) {
             boolean shouldUpdate = false;
 
-            // ✅ 게스트인 경우: guestName으로 비교
-            if (participant.getUserId() == null && participant.getGuestName() != null) {
-                if (participant.getGuestName().equals(participantName)) {
+            // 1. 로그인 유저 매칭 (userId 필드 비교)
+            if (request.getUserId() != null && participant.getUserId() != null) {
+                if (participant.getUserId().equals(request.getUserId())) {
                     shouldUpdate = true;
-                    log.debug("게스트 참가자 매칭: {}", participantName);
+                    log.debug("로그인 유저 매칭 성공: userId={}", request.getUserId());
                 }
             }
-            // ✅ 로그인 유저인 경우: userId로 비교 (닉네임 사용 안함)
-            else if (participant.getUserId() != null) {
-                try {
-                    // participantName을 userId로 변환해서 비교
-                    Long requestUserId = Long.parseLong(participantName);
-                    if (participant.getUserId().equals(requestUserId)) {
-                        shouldUpdate = true;
-                        log.debug("로그인 유저 매칭: userId={}", requestUserId);
-                    }
-                } catch (NumberFormatException e) {
-                    log.debug("participantName이 숫자가 아님 (게스트일 가능성): '{}'", participantName);
+            // 2. 게스트 매칭 (guestName 비교)
+            else if (participant.getUserId() == null && participant.getGuestName() != null) {
+                if (participant.getGuestName().equals(request.getParticipantName())) {
+                    shouldUpdate = true;
+                    log.debug("게스트 참가자 매칭 성공: guestName={}", request.getParticipantName());
                 }
             }
 
-            // ✅ 매칭된 참가자 업데이트
+            // 3. 매칭 시 퇴장 처리
             if (shouldUpdate) {
                 participant.setLeftAt(leftAt);
 
-                // ✅ totalDuration 계산 (joinedAt과 leftAt 비교)
+                // 총 참여 시간 계산
                 long durationMinutes = java.time.Duration.between(participant.getJoinedAt(), leftAt).toMinutes();
                 participant.setTotalDuration((int) durationMinutes);
 
                 participantRepository.save(participant);
                 updatedCount++;
 
-                log.info("참가자 업데이트 완료: {} (duration: {}분)", participantName, durationMinutes);
-                break; // 첫 번째 매칭만 처리
+                log.info("참가자 퇴장 처리 완료: {} (duration: {}분)", participant.getDisplayName(), durationMinutes);
+                break; // 첫 매칭 후 종료
             }
         }
-
         return updatedCount;
     }
 
     /**
      * 회의실 종료 처리 (rooms 테이블 업데이트)
      */
-    private boolean endRoom(RoomEntity room, LocalDateTime endTime) {
+    @Transactional
+    public boolean endRoom(String roomCode) {
         try {
-            // actualEndTime 필드가 있다면 설정
-            // room.setActualEndTime(endTime);
+            RoomEntity room = roomRepository.findByRoomCode(roomCode)
+                    .orElseThrow(() -> new IllegalArgumentException("해당 코드의 방이 없습니다: " + roomCode));
 
-            // status 필드가 있다면 설정
-            // room.setStatus("ENDED");
-
-            // 현재는 scheduledEndTime만 업데이트
-            room.setScheduledEndTime(endTime);
+            room.setIsClosed(true);
             roomRepository.save(room);
 
             return true;
@@ -283,22 +298,6 @@ public class RoomService {
         return sb.toString();
     }
 
-    private Participant createParticipant(RoomEntity room, RoomJoinRequestDto request) {
-        Participant participant = new Participant();
-        participant.setRoom(room);
-        participant.setJoinedAt(LocalDateTime.now());
-
-        // 항상 게스트로 처리
-        participant.setGuestName(request.getParticipantName());  // 게스트 이름
-        if (request.getUserId() != null) {
-            participant.setUserId(request.getUserId());
-        } else {
-            participant.setUserId(null);  // 게스트는 userId가 null
-        }
-        
-
-        return participant;
-    }
 
     private RoomInfoDto convertToRoomInfoDto(RoomEntity room) {
         String hostName = "Unknown";

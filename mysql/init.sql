@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS rooms (
     scheduled_end_time TIMESTAMP,
     is_open_to_everyone BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    is_closed BOOLEAN DEFAULT FALSE,
 
     FOREIGN KEY (host_user_id) REFERENCES users(id),
     FOREIGN KEY (course_id) REFERENCES courses(id),

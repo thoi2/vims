@@ -28,4 +28,8 @@ public interface RoomRepository extends JpaRepository<RoomEntity, Long> {
 
     @Query("SELECT r FROM Room r WHERE r.title LIKE %:keyword% OR r.description LIKE %:keyword%")
     List<RoomEntity> findByTitleOrDescriptionContaining(@Param("keyword") String keyword);
+
+    // courseId와 오늘 날짜로 가장 최신 방 찾기
+    @Query("SELECT r FROM Room r WHERE r.courseId = :courseId AND DATE(r.createdAt) = CURRENT_DATE ORDER BY r.createdAt DESC")
+    List<RoomEntity> findTodayRoomsByCourseId(@Param("courseId") Long courseId);
 }
