@@ -138,10 +138,10 @@ public class RoomService {
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 회의실입니다"));
 
         // 2. 참여자 수 확인
-        Long currentParticipants = participantRepository.countActiveParticipantsByRoomId(room.getId());
-        if (currentParticipants >= room.getMaxParticipants()) {
-            throw new IllegalArgumentException("회의실 정원이 초과되었습니다");
-        }
+        // Long currentParticipants = participantRepository.countActiveParticipantsByRoomId(room.getId());
+        // if (currentParticipants >= room.getMaxParticipants()) {
+        //     throw new IllegalArgumentException("회의실 정원이 초과되었습니다");
+        // }
 
         // 3. 로그인 유저 여부 판단 후 참가자 생성
         Participant participant = createParticipant(room, request);
