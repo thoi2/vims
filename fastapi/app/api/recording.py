@@ -28,7 +28,7 @@ async def upload_audio(
     bg: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
 ):
-    audio_path = MEDIA_ROOT / f"{recording_id}.mp3"
+    audio_path = MEDIA_ROOT / f"{recording_id}.m4a"
     if not audio_path.exists():
         raise HTTPException(status_code=404, detail=f"audio not found: {audio_path}")
     
