@@ -163,6 +163,7 @@ public class RecordingController {
                     request.getContent(), 
                     user.getId()
                 );
+
                 log.info("대댓글 작성 완료: recordingId={}, parentCommentId={}, writerId={}", 
                         recordingId, request.getParentCommentId(), user.getId());
             } else {
