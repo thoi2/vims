@@ -3,21 +3,22 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    user: "100:101"                 # 컨테이너 실행 UID:GID 명시 (일관성)
+    user: "100:101"
     ports:
-      - "8081:8081"                 # 백엔드 포트
+      - "8081:8081"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     env_file:
       - ${ENV_FILE:-.env.dev}
     volumes:
-      - /var/local/vims/audio:/var/local/vims/audio  # 오디오 로컬 보존
+      - /var/local/vims/audio:/var/local/vims/audio        # 오디오 공유 (호스트 고정 경로)
       - ./secrets/cf-private-pkcs8.pem:/run/secrets/cf-private-pkcs8.pem:ro
     environment:
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/vims
       - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME}
       - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD}
       - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_PORT=6380
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
       - GOOGLE_REDIRECT_URI=${GOOGLE_REDIRECT_URI}
@@ -36,15 +37,55 @@ services:
       - MINIO_REGION=us-east-1
       - AUDIO_LOCAL_DIR=/var/local/vims/audio
       - CDN_DOMAIN=www.vims502.shop
-      - CDN_KEY_PAIR_ID=${CDN_KEY_PAIR_ID}           # (CloudFront Public key ID)
+      - CDN_KEY_PAIR_ID=${CDN_KEY_PAIR_ID}
       - CF_PRIVATE_KEY_PATH=/run/secrets/cf-private-pkcs8.pem
       - AWS_JAVA_V1_DISABLE_DEPRECATION_ANNOUNCEMENT=true
-
+      - FAST_API_URL=${FAST_API_URL}  # FastAPI URL
     depends_on:
       mysql:
         condition: service_healthy
       redis:
         condition: service_started
+    networks:
+      - vims-network
+
+  fastapi:
+    build: ./fastapi                                   # ← FastAPI 소스 위치에 맞게 조정
+    env_file:
+      - ./fastapi/.env                                 # ← 필요시 변경
+    ports:
+      - "8000:8000"                                    # 외부 공개가 필요 없으면 제거하고 Nginx로만 프록시
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    volumes:
+      - /var/local/vims/audio:/var/local/vims/audio    # vims-app과 동일 경로로 공유
+    depends_on:
+      - redis
+    networks:
+      - vims-network
+
+  celery_worker:
+    build: ./fastapi
+    env_file:
+      - ./fastapi/.env
+    command: >
+      celery -A app.celery.worker.celery_app worker --loglevel=info --concurrency=4
+    volumes:
+      - /var/local/vims/audio:/var/local/vims/audio
+    depends_on:
+      - redis
+    networks:
+      - vims-network
+
+  celery_beat:
+    build: ./fastapi
+    env_file:
+      - ./fastapi/.env
+    command: >
+      celery -A app.celery.worker.celery_app beat --loglevel=info
+    volumes:
+      - /var/local/vims/audio:/var/local/vims/audio
+    depends_on:
+      - redis
     networks:
       - vims-network
 

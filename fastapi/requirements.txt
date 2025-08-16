@@ -1,0 +1,22 @@
+# ────────── ASGI + API ──────────
+fastapi>=0.111
+uvicorn>=0.29       # extras 생략
+SQLAlchemy>=2.0
+pydantic>=2.7
+
+
+# ────────── 데이터베이스 (MySQL, Async ORM) ──────────
+SQLAlchemy>=2.0        # 1.4부터 async 지원
+aiomysql>=0.0.21,<0.2.0          # SQLAlchemy async 드라이버
+alembic>=1.7.0,<1.8.0            # DB 마이그레이션
+
+# ────────── 메시지 브로커 & 작업 큐 ──────────
+redis>=4.4.0,<5.0.0              # 캐시 + Celery 브로커
+celery[redis]>=5.2.0,<6.0.0      # 비동기 요약 작업
+
+# ────────── OpenAI 요약 서비스 ──────────
+openai>=1.11.0,<2.0.0            # async OpenAI 클라이언트
+
+# ────────── 유틸리티 ──────────
+python-dotenv>=0.21.0,<1.0.0     # .env 파일 로딩
+httpx>=0.23.0,<0.25.0            # 비동기 HTTP 클라이언트 (테스트·외부 API 호출용)

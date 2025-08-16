@@ -309,4 +309,24 @@ public class RecordingService {
         recordingRepository.findByFileName(fileName).ifPresent(r -> r.setFileSize(fileSizeBytes));
     }
 
+    public Long getIdByFileNameOrNull(String fileName) {
+        return recordingRepository.findByFileName(fileName)
+                .map(Recording::getId)
+                .orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public String getS3KeyByFileName(String fileName) {
+        return recordingRepository.findByFileName(fileName)
+                .map(Recording::getFilePath)
+                .orElse(null);
+    }
+
+    @Transactional
+    public void updateS3Key(String fileName, String newS3Key) {
+        recordingRepository.findByFileName(fileName).ifPresent(r -> {
+            r.setFilePath(newS3Key);
+        });
+    }
+
 }

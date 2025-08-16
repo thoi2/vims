@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.vims.livekit.service.RecordingProcessorService;
 import com.vims.room.service.RecordingService;
+import com.vims.livekit.producer.FastApiProducer;
 
 import io.livekit.server.WebhookReceiver;
 import livekit.LivekitWebhook.WebhookEvent;
@@ -32,6 +33,7 @@ public class LivekitWebhookController {
 
     private final RecordingProcessorService processorService;
     private final RecordingService recordingService;
+    private final FastApiProducer fastApiProducer;
 
     /**
      * LiveKit Webhook endpoint.
@@ -83,6 +85,12 @@ public class LivekitWebhookController {
                     try {
                         Thread.sleep(800); // 0.8초 정도 딜레이
                         processorService.processRecording(key);
+                        
+                        // FastAPI에 작업 요청
+                        fastApiProducer.createJob(
+                            recordingService.getIdByFileNameOrNull(fileName), 
+                            fileName);
+                        log.info("Processed recording: {}", fileName);
                     } catch (Exception ex) {
                         log.error("processRecording failed for key={}: {}", key, ex.getMessage(), ex);
                     }

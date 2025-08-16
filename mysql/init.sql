@@ -189,7 +189,7 @@ VALUES
 -- AI 기능을 위한 테이블
 CREATE TABLE recording_summary (
     recording_id INT NOT NULL,
-    summary    TEXT,
+    summary    MEDIUMTEXT,
     status     VARCHAR(20) DEFAULT 'PENDING',
     created_at DATETIME     DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

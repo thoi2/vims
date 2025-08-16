@@ -160,3 +160,5 @@ cdn:
   privateKey:
     path: ${CF_PRIVATE_KEY_PATH:}    # 파일 마운트 방식
     base64: ${CF_PRIVATE_KEY_B64:}   # 또는 BASE64 본문 전달
+fastapi:
+  base-url: ${FASTAPI_BASE_URL:http://fastapi:8000}
