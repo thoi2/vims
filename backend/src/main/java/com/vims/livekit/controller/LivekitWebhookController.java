@@ -46,7 +46,7 @@ public class LivekitWebhookController {
     )
     public ResponseEntity<String> receiveWebhook(
             @RequestHeader(name = "Authorization", required = false) String authHeader,
-            @RequestBody String body
+            @RequestBody String payload
     ) {
         if (authHeader == null || authHeader.isBlank()) {
             log.warn("LiveKit webhook: missing Authorization header");
@@ -56,7 +56,7 @@ public class LivekitWebhookController {
         final WebhookReceiver receiver = new WebhookReceiver(livekitApiKey, livekitApiSecret);
         final WebhookEvent event;
         try {
-            event = receiver.receive(body, authHeader); // 서명/타임스탬프 검증
+            event = receiver.receive(payload, authHeader); // 서명/타임스탬프 검증
         } catch (Exception e) {
             log.warn("LiveKit webhook: invalid signature - {}", e.getMessage());
             return ResponseEntity.status(401).body("invalid signature");
@@ -82,18 +82,21 @@ public class LivekitWebhookController {
 
                 // 웹훅 응답은 빠르게, 실제 처리는 비동기로
                 CompletableFuture.runAsync(() -> {
-                    try {
-                        Thread.sleep(800); // 0.8초 정도 딜레이
-                        processorService.processRecording(key);
-                        
-                        // FastAPI에 작업 요청
-                        fastApiProducer.createJob(
-                            recordingService.getIdByFileNameOrNull(fileName), 
-                            fileName);
-                        log.info("Processed recording: {}", fileName);
-                    } catch (Exception ex) {
-                        log.error("processRecording failed for key={}: {}", key, ex.getMessage(), ex);
-                    }
+                try {
+                    Thread.sleep(800);
+                    processorService.processRecording(key);
+
+                    Long recId = recordingService.getIdByFileNameOrNull(fileName);
+                    fastApiProducer.createJob(recId, fileName)
+                        .doOnSubscribe(s -> log.info("→ [FastAPI] POST /recording/jobs/{} body={{recording_id:{}, file_name:{}}}", recId, recId, fileName))
+                        .doOnSuccess(body -> log.info("✓ [FastAPI] response={}", body))
+                        .doOnError(ex -> log.error("✗ [FastAPI] call failed recId={} : {}", recId, ex.toString(), ex))
+                        .subscribe(); // 반드시 구독!
+
+                    log.info("Processed recording: {}", fileName);
+                } catch (Exception ex) {
+                    log.error("processRecording failed for key={}: {}", key, ex.getMessage(), ex);
+                }
                 });
             });
         } else {
