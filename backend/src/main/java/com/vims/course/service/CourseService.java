@@ -1,5 +1,6 @@
 package com.vims.course.service;
 
+import com.vims.course.dto.CourseJoinableResponse;
 import com.vims.course.dto.CourseResponse;
 import com.vims.course.dto.CourseScheduleDTO;
 import com.vims.course.dto.CreateCourseRequest;
@@ -279,7 +280,37 @@ public class CourseService {
         }
     }
 
+    // courseId로 해당 코스의 오늘 생성된 방 정보와 조인 가능 여부를 함께 반환
+    public CourseJoinableResponse getJoinableInfo(String courseId) {
+        try {
+            Long courseIdLong = Long.parseLong(courseId);
 
+            // courseId와 오늘 날짜로 해당 코스의 방들을 찾기 (최신순 정렬)
+            List<RoomEntity> rooms = roomRepository.findTodayRoomsByCourseId(courseIdLong);
+
+            // 오늘 생성된 방이 없으면 조인 불가능
+            if (rooms.isEmpty()) {
+                return new CourseJoinableResponse(false, null, null);
+            }
+
+            // 가장 최신 방(첫 번째)이 닫혀있지 않으면 조인 가능
+            RoomEntity latestRoom = rooms.get(0);
+            boolean isJoinable = latestRoom.getIsClosed() == null || !latestRoom.getIsClosed();
+
+            return new CourseJoinableResponse(isJoinable, latestRoom.getRoomCode(), latestRoom.getTitle());
+
+        } catch (NumberFormatException e) {
+            // courseId가 숫자가 아니면 조인 불가능
+            return new CourseJoinableResponse(false, null, null);
+        }
+    }
+
+    //사용자가 특정 코스의 강사인지 확인
+    public boolean isUserInstructorOfCourse(Long userId, Long courseId) {
+        Course course = courseRepository.findById(courseId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 코스입니다."));
+        return course.getInstructor().getId().equals(userId);
+    }
 
     private CourseResponse convertToResponse(Course course) {
         CourseResponse resp = new CourseResponse();
@@ -310,4 +341,26 @@ public class CourseService {
         return resp;
     }
 
+    //사용자가 특정 코스에 등록되어 있는지 확인
+    public boolean isUserEnrolledInCourse(Long userId, Long courseId) {
+        Number cnt = (Number) entityManager.createNativeQuery(
+                        "select count(*) from course_students where course_id = ? and user_id = ?")
+                .setParameter(1, courseId)
+                .setParameter(2, userId)
+                .getSingleResult();
+        return cnt.longValue() > 0;
+    }
+
+    //코스에 등록된 모든 사용자 ID 목록 조회
+    public List<Long> getEnrolledUserIds(Long courseId) {
+        @SuppressWarnings("unchecked")
+        List<Number> userIds = entityManager.createNativeQuery(
+                        "select user_id from course_students where course_id = ?")
+                .setParameter(1, courseId)
+                .getResultList();
+
+        return userIds.stream()
+                .map(Number::longValue)
+                .toList();
+    }
 }

@@ -19,4 +19,18 @@ public interface RecordingRepository extends JpaRepository<Recording, Long> {
     List<Recording> findByParticipantUserId(@Param("userId") Long userId);
 
     Optional<Recording> findByFileName(String fileName);
+
+
+    interface RoomInfo {
+        Long getHostUserId();
+        String getTitle();
+    }
+    @Query("""
+           select r.room.hostUserId as hostUserId, r.room.title as title
+           from Recording r
+           where r.id = :id
+           """)
+    Optional<RoomInfo> findRoomInfoByRecordingId(@Param("id") Long id);
+
+
 }

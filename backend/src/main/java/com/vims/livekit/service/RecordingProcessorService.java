@@ -3,6 +3,7 @@ package com.vims.livekit.service;
 import java.io.OutputStream;
 import java.nio.file.*;
 import java.util.Locale;
+import java.util.UUID;
 import org.slf4j.*;
 import org.springframework.beans.factory.annotation.*;
 import org.springframework.stereotype.Service;
@@ -81,8 +82,15 @@ public class RecordingProcessorService {
             if (p.waitFor() != 0) throw new RuntimeException("ffmpeg failed");
 
             // 3) AWS S3에 mp4 업로드
-            String s3Key = "recordings/" + filename;
+            // AWS S3 업로드 키 = DB에 저장된 UUID 키(filePath)
+            String s3Key = recordingService.getS3KeyByFileName(filename);
             log.info("AWS upload s3://{}/{}", awsBucket, s3Key);
+            if (s3Key == null || s3Key.isBlank()) {
+                // 백필(과거 레코드 호환): 없거나 한글키면 새로 생성해서 DB에 반영
+                s3Key = "recordings/" + UUID.randomUUID().toString() + ".mp4";
+                log.warn("No/invalid s3Key found in DB for fileName={}, generated fallback s3Key={}", filename, s3Key);
+                recordingService.updateS3Key(filename, s3Key);  // 아래에 추가 메서드 구현
+            }
             aws.putObject(
                     PutObjectRequest.builder().bucket(awsBucket).key(s3Key).contentType("video/mp4").cacheControl("public, s-maxage=300, max-age=0").build(),
                     RequestBody.fromFile(mp4)

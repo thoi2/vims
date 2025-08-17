@@ -2,6 +2,7 @@ package com.vims.livekit.controller;
 
 import java.util.Map;
 import java.util.HashMap;
+import java.util.UUID;
 import java.time.format.DateTimeFormatter;
 import java.time.LocalDateTime;
 
@@ -80,14 +81,15 @@ public class LivekitController {
         try {
             log.info("🎬 녹화 시작 요청 - roomCode: {}, roomTitle: {}", roomCode, roomTitle);
 
-            // 🆕 파일명 생성: "roomTitle_YYYYMMDD_HHMMSS.mp4"
+            // 파일명 생성: "roomTitle_YYYYMMDD_HHMMSS.mp4"
             String fileName = generateRecordingFileName(roomTitle, roomCode);
             String filePath = "vims/recordings/" + fileName;
-            // 최종 저장할 S3 키 (DB filePath에 넣을 값)
-            String s3Key = "recordings/" + fileName;
+            // 실제 배포용 S3 키(CloudFront로 서명해서 쓸 키): UUID 기반 ASCII-safe
+            String s3Key = "recordings/" + UUID.randomUUID().toString() + ".mp4";
             
             log.info("📁 생성된 파일명: {}", fileName);
             log.info("📂 저장 경로: {}", filePath);
+            log.info("🆔 S3 업로드/재생용 키: {}", s3Key);
             
             // LiveKit Egress 서비스로 녹화 시작
             String egressId = egressService.startRoomComposite(roomCode, filePath);

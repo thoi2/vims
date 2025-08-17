@@ -1,5 +1,7 @@
 package com.vims.room.service;
 
+import com.vims.notification.event.CommentCreatedEvent;
+import com.vims.notification.event.CommentType;
 import com.vims.room.dto.RecordingListResponse;
 import com.vims.room.dto.RecordingResponse;
 import com.vims.room.dto.RecordingCommentResponse;
@@ -14,6 +16,7 @@ import com.vims.course.entity.Course;
 import com.vims.cdn.CloudFrontSignerService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import jakarta.persistence.EntityManager;
@@ -35,7 +38,8 @@ public class RecordingService {
     private final RecordingCommentRepository recordingCommentRepository;
     private final UserRepository userRepository;
     private final CloudFrontSignerService cfSigner;
-    
+    private final ApplicationEventPublisher events;
+
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -168,7 +172,7 @@ public class RecordingService {
             
             // 댓글 저장
             RecordingComment savedComment = recordingCommentRepository.save(comment);
-            
+            events.publishEvent(new CommentCreatedEvent(savedComment.getId(), recordingId, CommentType.COMMENT,null,writerId));
             log.info("댓글 작성 완료: {}", savedComment.getId());
             return RecordingCommentResponse.from(savedComment);
             
@@ -234,6 +238,7 @@ public class RecordingService {
             log.info("  - reloadedReply.getParentComment(): {}", reloadedReply != null && reloadedReply.getParentComment() != null ? reloadedReply.getParentComment().getId() : "null");
             
             log.info("대댓글 작성 완료: {}", savedReply.getId());
+            events.publishEvent(new CommentCreatedEvent(reloadedReply.getId(), parentComment.getRecording().getId(), CommentType.REPLY,parentComment.getWriter().getId(),writerId));
             return RecordingCommentResponse.from(savedReply);
             
         } catch (Exception e) {
@@ -307,6 +312,26 @@ public class RecordingService {
     @Transactional
     public void markUploaded(String fileName, long fileSizeBytes) {
         recordingRepository.findByFileName(fileName).ifPresent(r -> r.setFileSize(fileSizeBytes));
+    }
+
+    public Long getIdByFileNameOrNull(String fileName) {
+        return recordingRepository.findByFileName(fileName)
+                .map(Recording::getId)
+                .orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public String getS3KeyByFileName(String fileName) {
+        return recordingRepository.findByFileName(fileName)
+                .map(Recording::getFilePath)
+                .orElse(null);
+    }
+
+    @Transactional
+    public void updateS3Key(String fileName, String newS3Key) {
+        recordingRepository.findByFileName(fileName).ifPresent(r -> {
+            r.setFilePath(newS3Key);
+        });
     }
 
 }

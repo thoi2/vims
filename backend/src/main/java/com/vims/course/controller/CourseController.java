@@ -1,19 +1,27 @@
 package com.vims.course.controller;
 
+import com.vims.course.dto.CourseJoinableResponse;
 import com.vims.course.dto.CreateCourseRequest;
 import com.vims.course.dto.CourseResponse;
 import com.vims.course.dto.CourseStudentRequest;
 import com.vims.course.service.CourseService;
+import com.vims.notification.repository.EmitterRepository;
+import com.vims.notification.service.NotificationService;
 import com.vims.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RequestMapping("/api/course")
 @RestController
@@ -22,6 +30,8 @@ import org.springframework.web.bind.annotation.*;
 public class CourseController {
 
     private final CourseService courseService;
+    private final NotificationService notificationService;
+    private final EmitterRepository emitterRepository;
 
     /**
      * 코스 생성
@@ -99,11 +109,12 @@ public class CourseController {
         return ResponseEntity.ok(responses);
     }
 
-    //미팅카드에서 조인 가능한 방 확인
+    //미팅카드에서 조인 가능한 방 확인 (roomCode 포함)
     @GetMapping("/joinable/{courseId}")
-    public ResponseEntity<Boolean> isJoinableCourse(@PathVariable("courseId") String courseId) {
-        boolean joinable = courseService.isJoinable(courseId);
-        return ResponseEntity.ok(joinable);
+    public ResponseEntity<CourseJoinableResponse> isJoinableCourse(@PathVariable("courseId") String courseId) {
+        CourseJoinableResponse response = courseService.getJoinableInfo(courseId);
+        System.out.println("Joinable: " + response.isJoinable() + ", RoomCode: " + response.getRoomCode());
+        return ResponseEntity.ok(response);
     }
     // 수강신청 삭제 (수강 탈퇴)
     @DeleteMapping("/student/withdraw/{courseId}")
@@ -146,6 +157,99 @@ public class CourseController {
             return ResponseEntity.status(500).body("코스 삭제에 실패했습니다.");
         }
     }
-    
+
+    //join 활성화를 위한 알림 채널
+    @GetMapping(value = "/{courseId}/room-status", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter subscribeToCourseRoomStatus(
+            @AuthenticationPrincipal User user,
+            @PathVariable Long courseId,
+            @RequestHeader(value = "Last-Event-ID", required = false) String lastEventId
+    ) {
+        if (user == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+
+        // 사용자가 해당 코스에 등록되어 있는지 확인
+        boolean isEnrolled = courseService.isUserEnrolledInCourse(user.getId(), courseId);
+        if (!isEnrolled) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "해당 코스에 등록되지 않은 사용자입니다.");
+        }
+
+        long lastId = 0L;
+        if (lastEventId != null && !lastEventId.isBlank()) {
+            try {
+                lastId = Long.parseLong(lastEventId);
+            } catch (NumberFormatException ignored) {}
+        }
+
+        // Emitter 생성
+        SseEmitter emitter = emitterRepository.add(user.getId());
+
+        try {
+            // 초기 연결 확인
+            emitter.send(SseEmitter.event()
+                    .name("ping")
+                    .comment("connected to course room status")
+                    .data("ok"));
+
+            log.info("Course room status monitoring started: courseId={}, userId={}", courseId, user.getId());
+
+        } catch (Exception e) {
+            emitter.completeWithError(e);
+            return emitter;
+        }
+
+        return emitter;
+    }
+
+    /**
+     * 코스별 방 상태 알림을 수동으로 발송하는 API (테스트용)
+     */
+    @PostMapping("/{courseId}/notify-room-status")
+    public ResponseEntity<?> notifyRoomStatus(
+            @AuthenticationPrincipal User user,
+            @PathVariable Long courseId,
+            @RequestParam String status, // "created" 또는 "ended"
+            @RequestParam String roomTitle,
+            @RequestParam String roomCode
+    ) {
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        // 사용자가 해당 코스의 강사인지 확인
+        boolean isInstructor = courseService.isUserInstructorOfCourse(user.getId(), courseId);
+        if (!isInstructor) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("해당 코스의 강사가 아닙니다.");
+        }
+
+        try {
+            Map<String, Object> payload = Map.of(
+                    "courseId", courseId,
+                    "roomTitle", roomTitle,
+                    "roomCode", roomCode
+            );
+
+            // 방 생성 알림만 지원 (방 종료 알림은 제거됨)
+            if (!status.equals("created")) {
+                return ResponseEntity.badRequest().body("방 종료 알림은 지원하지 않습니다.");
+            }
+
+            String message = "선택하신 코스의 " + roomTitle + " 수업이 시작되었습니다.";
+
+            // 코스에 등록된 모든 사용자에게 알림 발송
+            List<Long> enrolledUsers = courseService.getEnrolledUserIds(courseId);
+            for (Long userId : enrolledUsers) {
+                notificationService.createAndPush(userId,
+                        com.vims.notification.entity.NotificationType.CREATE_ROOM, message, payload);
+            }
+
+            return ResponseEntity.ok().body("알림이 발송되었습니다.");
+
+        } catch (Exception e) {
+            log.error("방 상태 알림 발송 실패", e);
+            return ResponseEntity.internalServerError().body("알림 발송에 실패했습니다.");
+        }
+    }
     
 }
