@@ -24,4 +24,7 @@ public interface ParticipantRepository extends JpaRepository<Participant, Long> 
     );
 
     boolean existsByRoomIdAndUserId(Long roomId, Long userId);
+
+    // 방 안에서 해당 게스트 이름이 존재하는지 확인
+    boolean existsByRoom_IdAndUserIdIsNullAndGuestName(Long roomId, String guestName);
 }
