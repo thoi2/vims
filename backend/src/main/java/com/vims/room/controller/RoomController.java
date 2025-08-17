@@ -73,7 +73,7 @@ public class RoomController {
             RoomJoinResponseDto response = roomService.joinRoom(request);
             String token = liveKitService.createGuestToken(
                     request.getRoomCode(),
-                    request.getParticipantName(),
+                    response.getParticipantName(),
                     response.getParticipantId()
             );
 

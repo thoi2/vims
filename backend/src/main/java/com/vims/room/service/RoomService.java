@@ -1,5 +1,7 @@
 package com.vims.room.service;
 
+import java.util.UUID;
+import org.springframework.transaction.annotation.Transactional;
 import com.vims.notification.event.CreateRoomEvent;
 import com.vims.room.dto.*;
 import com.vims.room.entity.RoomEntity;
@@ -150,7 +152,7 @@ public class RoomService {
         // 4. 응답
         return RoomJoinResponseDto.builder()
                 .roomName(room.getTitle())
-                .participantName(participant.getDisplayName()) // 로그인 유저면 username
+                .participantName(participant.getGuestName()) // 로그인 유저면 username
                 .participantId(participant.getId())
                 .build();
     }
@@ -163,17 +165,52 @@ public class RoomService {
         participant.setRoom(room);
         participant.setJoinedAt(LocalDateTime.now());
 
-        if (request.getUserId() != null) {
-            // 로그인 유저
-            participant.setUserId(request.getUserId());
-            participant.setGuestName(null);
+        // 1) 기본 표시 이름 결정: 요청 닉네임 > 유저 username > "Guest"
+        String baseName = null;
+        if (request.getParticipantName() != null && !request.getParticipantName().trim().isEmpty()) {
+            baseName = request.getParticipantName().trim();
+        } else if (request.getUserId() != null) {
+            baseName = userRepository.findById(request.getUserId())
+                    .map(u -> u.getUsername())
+                    .filter(s -> s != null && !s.isBlank())
+                    .orElse("User-" + request.getUserId());
         } else {
-            // 게스트
-            participant.setUserId(null);
-            participant.setGuestName(request.getParticipantName());
+            baseName = "Guest";
+        }
+
+        // 2) 활성 참가자 기준 닉네임 유니크 보정
+        String uniqueName = ensureUniqueActiveDisplayName(room.getId(), baseName);
+
+        // 3) 공통 저장 규칙: 유저/게스트 모두 guestName에 저장 (표시용)
+        participant.setGuestName(uniqueName);
+
+        // 4) 유저면 userId도 같이 기록
+        if (request.getUserId() != null) {
+            participant.setUserId(request.getUserId());
         }
 
         return participant;
+    }
+
+    /** 같은 방에서 중복이면 "이름 (2)", "이름 (3)"… 붙임. 너무 많으면 UUID fallback */
+    private String ensureUniqueActiveDisplayName(Long roomId, String rawName) {
+        String base = (rawName == null || rawName.trim().isEmpty()) ? "Guest" : rawName.trim();
+
+        // 그대로 가능하면 바로 리턴
+        if (!participantRepository.existsByRoom_IdAndUserIdIsNullAndGuestName(roomId, base)) {
+            return base;
+        }
+
+        // (2)부터 시도
+        for (int i = 2; i <= 50; i++) {
+            String candidate = base + " (" + i + ")";
+            if (!participantRepository.existsByRoom_IdAndUserIdIsNullAndGuestName(roomId, candidate)) {
+                return candidate;
+            }
+        }
+
+        // 너무 많으면 UUID로 폴백
+        return base + "-" + UUID.randomUUID().toString().substring(0, 8);
     }
 
     // ========== ✅ 새로 추가: 통합된 나가기 처리 ==========
