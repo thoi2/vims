@@ -50,4 +50,7 @@ public class RoomEntity {
     
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    @Column(name = "is_closed")
+    private Boolean isClosed = false;
 }

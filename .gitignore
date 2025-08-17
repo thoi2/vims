@@ -107,6 +107,7 @@ yarn-error.log*
 .env.development.local
 .env.test.local
 .env.production.local
+.env.*
 
 # Maven
 target/
@@ -177,3 +178,6 @@ local.properties
 .cache-main
 .scala_dependencies
 .worksheet
+
+# CloudFront private key
+secrets/
