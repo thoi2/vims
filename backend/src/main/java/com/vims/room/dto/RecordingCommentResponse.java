@@ -17,6 +17,7 @@ public class RecordingCommentResponse {
     private Long id;
     private String content;
     private Long writerId;
+    private String username;
     private LocalDateTime createdAt;
     
     /**
@@ -27,6 +28,7 @@ public class RecordingCommentResponse {
                 .id(comment.getId())
                 .content(comment.getContent())
                 .writerId(comment.getWriter().getId())
+                .username(comment.getWriter().getUsername())
                 .createdAt(comment.getCreatedAt())
                 .build();
     }
