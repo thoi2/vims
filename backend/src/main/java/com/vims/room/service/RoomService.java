@@ -193,7 +193,7 @@ public class RoomService {
     }
 
     /** 같은 방에서 중복이면 "이름 (2)", "이름 (3)"… 붙임. 너무 많으면 UUID fallback */
-    private String ensureUniqueGuestName(Long roomId, String rawName) {
+    private String ensureUniqueActiveDisplayName(Long roomId, String rawName) {
         String base = (rawName == null || rawName.trim().isEmpty()) ? "Guest" : rawName.trim();
 
         // 그대로 가능하면 바로 리턴
