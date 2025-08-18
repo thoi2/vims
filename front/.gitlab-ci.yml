@@ -1,0 +1,46 @@
+stages: [build, deploy]
+
+build:
+  stage: build
+  image: node:20
+  tags: [deploy]
+  variables:
+    NPM_CONFIG_PRODUCTION: "false"    # devDeps(vite) 포함 설치
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+      - FE-VIMS/node_modules/
+  script:
+    - set -e
+    - cd FE-VIMS
+    - npm ci
+    - npm run build
+  artifacts:
+    paths:
+      - FE-VIMS/dist/
+    expire_in: 3 days
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+
+deploy:
+  stage: deploy
+  image: node:20
+  tags: [deploy]
+  needs: ["build"]
+  script:
+    - apt-get update && apt-get install -y awscli
+    - aws --version
+    - '[ -n "$AWS_ACCESS_KEY_ID" ] || { echo "AWS_ACCESS_KEY_ID is empty"; exit 1; }'
+    - '[ -n "$AWS_SECRET_ACCESS_KEY" ] || { echo "AWS_SECRET_ACCESS_KEY is empty"; exit 1; }'
+    - '[ -n "$AWS_DEFAULT_REGION" ] || { echo "AWS_DEFAULT_REGION is empty"; exit 1; }'
+    - '[ -n "$S3_BUCKET" ] || { echo "S3_BUCKET is empty"; exit 1; }'
+    - '[ -n "$CF_DIST_ID" ] || { echo "CF_DIST_ID is empty"; exit 1; }'
+    - aws sts get-caller-identity
+    - aws s3 ls "s3://$S3_BUCKET" || true
+    - aws s3 sync FE-VIMS/dist/assets "s3://$S3_BUCKET/assets" --cache-control "public, max-age=31536000, immutable"
+    - aws s3 cp FE-VIMS/dist/index.html "s3://$S3_BUCKET/index.html" --cache-control "no-cache, no-store, must-revalidate" --content-type "text/html"
+    - if [ -f FE-VIMS/dist/favicon.ico ]; then aws s3 cp FE-VIMS/dist/favicon.ico "s3://$S3_BUCKET/favicon.ico" --cache-control "public, max-age=604800"; fi
+    - if [ -f FE-VIMS/dist/robots.txt ]; then aws s3 cp FE-VIMS/dist/robots.txt "s3://$S3_BUCKET/robots.txt" --cache-control "public, max-age=604800"; fi
+    - aws cloudfront create-invalidation --distribution-id "$CF_DIST_ID" --paths "/index.html"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'

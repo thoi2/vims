@@ -1,0 +1,644 @@
+/* SignupStyled.css */
+
+.auth-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  background: linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 50%, #1a1a1a 100%);
+  position: relative;
+  font-family: 'Noto Sans KR', sans-serif;
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
+.top-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 20px;
+  z-index: 10;
+}
+
+.top-bar-text {
+  color: #aaa;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.main-content {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  padding: 80px 20px 20px;
+}
+
+.auth-left {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: 1;
+  max-width: 500px;
+}
+
+.auth-right {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: 1;
+  max-width: 500px;
+}
+
+.vims-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.vims-text {
+  font-family: 'Oleo Script', cursive;
+  font-weight: 400;
+  font-size: 4.5rem;
+  color: white;
+  text-shadow: 0 0 25px rgba(255, 255, 255, 0.3);
+  transform: rotate(-5deg);
+  letter-spacing: 3px;
+  margin: 0;
+  margin-bottom: 15px;
+  text-align: center;
+}
+
+.vims-signup-btn {
+  padding: 15px 30px;
+  background: linear-gradient(145deg, #7a44ff, #682ee3);
+  border: none;
+  border-radius: 25px;
+  color: white;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(122, 68, 255, 0.3);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.vims-signup-btn:hover {
+  background: linear-gradient(145deg, #682ee3, #5a2bc7);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(122, 68, 255, 0.4);
+}
+
+.vims-signup-btn:disabled {
+  background: linear-gradient(145deg, #666, #555);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 0 4px 15px rgba(102, 102, 102, 0.3);
+}
+
+.auth-container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: 
+    radial-gradient(circle at 20% 80%, rgba(122, 68, 255, 0.1) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(122, 68, 255, 0.1) 0%, transparent 50%),
+    radial-gradient(circle at 40% 40%, rgba(122, 68, 255, 0.05) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.auth-box {
+  background: linear-gradient(145deg, #1a1a1a 0%, #0d0d0d 100%);
+  padding: 40px;
+  border-radius: 40px;
+  width: 400px;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 
+    0 0 30px rgba(122, 68, 255, 0.2),
+    0 8px 32px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(122, 68, 255, 0.2);
+  position: relative;
+  z-index: 1;
+}
+
+h2 {
+  font-size: 32px;
+  margin-bottom: 20px;
+  text-align: center;
+  font-family: 'Inria Serif', serif;
+}
+
+.google-login-btn {
+  background-color: #fff;
+  color: #444;
+  border: none;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-bottom: 16px;
+}
+
+.google-login-btn img {
+  height: 20px;
+  margin-right: 8px;
+}
+
+.divider {
+  text-align: center;
+  margin: 10px 0;
+  color: #aaa;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.input-row {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.input-label {
+  color: white;
+  font-size: 14px;
+  font-weight: 500;
+  min-width: 100px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.field-error {
+  color: #ff5050;
+  font-size: 12px;
+  margin-top: 5px;
+  margin-left: 115px;
+  text-align: left;
+}
+
+input[type="email"],
+input[type="password"],
+input[type="text"] {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: none;
+  background-color: #333;
+  color: white;
+  font-size: 14px;
+}
+
+input::placeholder {
+  color: #bbb;
+}
+
+.email-verification-group {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.email-verification-group input {
+  flex: 1;
+}
+
+.email-verify-btn {
+  padding: 12px 16px;
+  background-color: #7a44ff;
+  border: none;
+  border-radius: 10px;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.3s ease;
+}
+
+.email-verify-btn:hover {
+  background-color: #682ee3;
+}
+
+.email-verify-btn:disabled {
+  background-color: #666;
+  cursor: not-allowed;
+}
+
+.auth-btn {
+  width: 100%;
+  padding: 12px;
+  background-color: #7a44ff;
+  border: none;
+  border-radius: 10px;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+.auth-btn:hover {
+  background-color: #682ee3;
+}
+
+.signup-btn {
+  width: 100%;
+  padding: 12px;
+  background-color: #7a44ff;
+  border: none;
+  border-radius: 10px;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+.signup-btn:hover {
+  background-color: #682ee3;
+}
+
+.signup-btn:disabled {
+  background-color: #666;
+  cursor: not-allowed;
+}
+
+.error-message {
+  color: #ff5050;
+  font-size: 13px;
+  margin-top: 10px;
+  text-align: center;
+}
+
+.auth-link {
+  text-align: center;
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+.auth-link a {
+  color: #aaaaff;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.auth-link a:hover {
+  text-decoration: underline;
+}
+
+/* 6-digit verification code styles */
+.verification-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.verification-code-inputs {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin: 20px 0;
+}
+
+.verification-input {
+  width: 50px;
+  height: 60px;
+  text-align: center;
+  font-size: 24px;
+  font-weight: bold;
+  border: 2px solid #333;
+  border-radius: 10px;
+  background-color: #333;
+  color: white;
+  transition: all 0.3s ease;
+}
+
+.verification-input:focus {
+  border-color: #7a44ff;
+  background-color: #444;
+  outline: none;
+}
+
+.verification-input.filled {
+  border-color: #7a44ff;
+  background-color: #444;
+}
+
+.verification-message {
+  text-align: center;
+  color: #aaa;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.resend-code {
+  background: none;
+  border: none;
+  color: #7a44ff;
+  cursor: pointer;
+  font-size: 14px;
+  text-decoration: underline;
+  margin-top: 10px;
+}
+
+.resend-code:hover {
+  color: #682ee3;
+}
+
+ .resend-code:disabled {
+   color: #666;
+   cursor: not-allowed;
+   text-decoration: none;
+ }
+
+ /* Modal Styles */
+ .modal-overlay {
+   position: fixed;
+   top: 0;
+   left: 0;
+   right: 0;
+   bottom: 0;
+   background: rgba(0, 0, 0, 0.7);
+   display: flex;
+   justify-content: center;
+   align-items: center;
+   z-index: 1000;
+ }
+
+ .verification-modal {
+   background: linear-gradient(145deg, #1a1a1a 0%, #0d0d0d 100%);
+   border-radius: 20px;
+   padding: 0;
+   width: 400px;
+   max-width: 90vw;
+   color: white;
+   box-shadow: 
+     0 0 30px rgba(122, 68, 255, 0.3),
+     0 8px 32px rgba(0, 0, 0, 0.9);
+   border: 1px solid rgba(122, 68, 255, 0.3);
+   position: relative;
+ }
+
+ .modal-header {
+   display: flex;
+   justify-content: space-between;
+   align-items: center;
+   padding: 20px 25px 15px;
+   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+ }
+
+ .modal-title {
+   font-family: 'Oleo Script', cursive;
+   font-size: 2rem;
+   color: white;
+   margin: 0;
+   font-weight: 400;
+ }
+
+ .modal-close-btn {
+   background: none;
+   border: none;
+   color: #aaa;
+   font-size: 24px;
+   cursor: pointer;
+   padding: 0;
+   width: 30px;
+   height: 30px;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   border-radius: 50%;
+   transition: all 0.3s ease;
+ }
+
+ .modal-close-btn:hover {
+   background: rgba(255, 255, 255, 0.1);
+   color: white;
+ }
+
+ .modal-content {
+   padding: 25px;
+ }
+
+ .verification-messages {
+   text-align: center;
+   margin-bottom: 20px;
+ }
+
+ .verification-messages p {
+   margin: 5px 0;
+   color: #ccc;
+   font-size: 14px;
+   line-height: 1.4;
+ }
+
+ .email-display {
+   text-align: center;
+   color: white;
+   font-weight: 500;
+   margin-bottom: 25px;
+   padding: 10px;
+   background: rgba(122, 68, 255, 0.1);
+   border-radius: 8px;
+   border: 1px solid rgba(122, 68, 255, 0.2);
+ }
+
+ .modal-confirm-btn {
+   width: 100%;
+   padding: 15px;
+   background: linear-gradient(145deg, #7a44ff, #682ee3);
+   border: none;
+   border-radius: 12px;
+   color: white;
+   font-size: 16px;
+   font-weight: bold;
+   cursor: pointer;
+   margin-bottom: 15px;
+   transition: all 0.3s ease;
+ }
+
+ .modal-confirm-btn:hover {
+   background: linear-gradient(145deg, #682ee3, #5a2bc7);
+   transform: translateY(-1px);
+ }
+
+ .modal-resend-btn {
+   width: 100%;
+   background: none;
+   border: none;
+   color: #7a44ff;
+   cursor: pointer;
+   font-size: 14px;
+   text-decoration: underline;
+   padding: 10px;
+   transition: color 0.3s ease;
+ }
+
+ .modal-resend-btn:hover {
+   color: #682ee3;
+ }
+
+   .modal-resend-btn:disabled {
+    color: #666;
+    cursor: not-allowed;
+    text-decoration: none;
+  }
+
+  /* Server Status Styles */
+  .server-status {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 10px 15px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 1001;
+    animation: slideIn 0.3s ease-out;
+  }
+
+  .server-status.checking {
+    background: rgba(255, 193, 7, 0.9);
+    color: #000;
+  }
+
+  .server-status.disconnected {
+    background: rgba(220, 53, 69, 0.95);
+    color: white;
+    max-width: 300px;
+    line-height: 1.4;
+  }
+
+  .server-status.disconnected code {
+    background: rgba(255, 255, 255, 0.2);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+  }
+
+  .retry-btn {
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: all 0.3s ease;
+  }
+
+  .retry-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+
+  .help-btn {
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+    margin-top: 8px;
+    margin-left: 8px;
+    transition: all 0.3s ease;
+  }
+
+  .help-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+
+  .server-help-content {
+    color: white;
+  }
+
+  .server-help-content h3 {
+    margin: 20px 0 10px 0;
+    color: #7a44ff;
+    font-size: 16px;
+  }
+
+  .server-help-content code {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+    display: block;
+    margin: 8px 0;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+
+  .server-help-content p {
+    margin: 10px 0;
+    color: #ccc;
+    line-height: 1.5;
+  }
+
+  @keyframes slideIn {
+    from {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+  /* 반응형 디자인 */
+  @media (max-width: 768px) {
+    .main-content {
+      flex-direction: column;
+      padding: 40px 20px 20px;
+    }
+    
+    .auth-left,
+    .auth-right {
+      max-width: none;
+    }
+    
+    .auth-box {
+      width: 100%;
+      max-width: 400px;
+      padding: 30px;
+    }
+    
+    .vims-text {
+      font-size: 3.5rem;
+    }
+    
+    .input-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    
+    .input-label {
+      min-width: auto;
+    }
+    
+    .field-error {
+      margin-left: 0;
+    }
+    
+    .email-verification-group {
+      width: 100%;
+    }
+  }

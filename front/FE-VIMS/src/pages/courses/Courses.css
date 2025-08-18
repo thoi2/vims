@@ -1,0 +1,670 @@
+/* Courses.vue 전용 스타일 */
+
+.courses-page { 
+  background: #151515; 
+  color: #e5e7eb; 
+  min-height: 100vh; 
+}
+
+.container { 
+  max-width: 1120px; 
+  margin: 0 auto; 
+  padding: 1.5rem 1rem 2.5rem; 
+}
+
+.header h3 { 
+  margin: 0; 
+  font-family: 'dongle', sans-serif; 
+  font-size: 2rem; 
+  color: #f5f5f5; 
+}
+
+/* 코스 생성 카드 */
+.create-card {
+  margin-top: 1rem;
+  background: #1b1b1b;
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+/* 탭 스타일 */
+.tabs { 
+  display: flex; 
+  gap: 0.5rem; 
+  margin-bottom: 0.75rem; 
+}
+
+.tab { 
+  background: rgba(255,255,255,0.06); 
+  color: #d1d5db; 
+  border: 1px solid rgba(255,255,255,0.12); 
+  padding: 0.4rem 0.7rem; 
+  border-radius: 8px; 
+  cursor: pointer; 
+}
+
+.tab.active { 
+  background: linear-gradient(135deg, #7c3aed, #6b21a8); 
+  color: #fff; 
+}
+
+/* 폼 요소들 */
+.form-group { 
+  display: flex; 
+  flex-direction: column; 
+  gap: 0.5rem; 
+  margin-bottom: 0.9rem; 
+}
+
+.form-group label { 
+  font-family: 'dongle', sans-serif; 
+  font-size: 1.2rem; 
+  color: #f3f4f6; 
+}
+
+/* 글자 수 카운터 스타일 */
+.label-with-counter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.char-counter {
+  font-size: 0.875rem;
+  color: #9ca3af;
+  font-weight: 400;
+  transition: color 0.2s;
+}
+
+.char-counter.char-limit-warning {
+  color: #f59e0b;
+}
+
+.char-counter.char-limit-error {
+  color: #ef4444;
+  font-weight: 600;
+}
+
+.form-group input, 
+.form-group textarea {
+  width: 100%;
+  border-radius: 8px;
+  border: 2px solid #e5e7eb;
+  background: rgba(26,26,26,0.8);
+  color: #FFFFFF;
+  padding: 12px;
+  font-size: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  font-family: inherit;
+  color-scheme: dark;
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.form-group input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background-color: rgba(26,26,26,0.5);
+  border-color: #444;
+}
+
+.form-group input::placeholder,
+.form-group textarea::placeholder {
+  color: #FFFFFF;
+  opacity: 0.7;
+}
+
+/* 일회성 강의 날짜/시간 입력 필드 달력 아이콘 */
+.form-group input[type="date"]::-webkit-calendar-picker-indicator,
+.form-group input[type="time"]::-webkit-calendar-picker-indicator {
+  cursor: pointer !important;
+  opacity: 1 !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='white'%3e%3cpath fill-rule='evenodd' d='M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z' clip-rule='evenodd'/%3e%3c/svg%3e") !important;
+  background-size: 16px 16px !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 4px !important;
+  margin-left: 8px !important;
+  border: none !important;
+}
+
+.form-row { 
+  margin: 0.5rem 0 0.25rem; 
+}
+
+.checkbox { 
+  display: inline-flex; 
+  align-items: center; 
+  gap: 0.5rem; 
+  cursor: pointer; 
+}
+
+.code-row { 
+  display: flex; 
+  align-items: center; 
+  justify-content: space-between; 
+  gap: 0.75rem; 
+}
+
+.code-input input { 
+  width: 260px; 
+}
+
+/* 그리드 레이아웃 */
+.one-time .grid-3 { 
+  display: grid; 
+  grid-template-columns: repeat(3, minmax(0,1fr)); 
+  gap: 0.6rem; 
+}
+
+.grid-4 { 
+  display: grid; 
+  grid-template-columns: repeat(4, minmax(0, 1fr)); 
+  gap: 0.6rem; 
+}
+
+/* 스케줄 관련 */
+.schedules { 
+  margin-top: 0.5rem; 
+  display: flex; 
+  flex-direction: column; 
+  gap: 0.75rem; 
+}
+
+.builder-toggle { 
+  display: flex; 
+  align-items: center; 
+  justify-content: space-between; 
+}
+
+.toggle-group { 
+  display: inline-flex; 
+  gap: 0.4rem; 
+}
+
+.toggle-btn { 
+  background: rgba(255,255,255,0.06); 
+  color: #d1d5db; 
+  border: 1px solid rgba(255,255,255,0.12); 
+  padding: 0.35rem 0.6rem; 
+  border-radius: 8px; 
+  cursor: pointer; 
+}
+
+.toggle-btn.active { 
+  background: linear-gradient(135deg, #7c3aed, #6b21a8); 
+  color: #fff; 
+}
+
+.simple-builder { 
+  background: rgba(255,255,255,0.03); 
+  border: 1px solid rgba(255,255,255,0.06); 
+  border-radius: 10px; 
+  padding: 0.75rem; 
+}
+
+/* 요일 선택 */
+.days-picker { 
+  margin-top: 0.6rem; 
+}
+
+.chips { 
+  display: flex; 
+  gap: 0.4rem; 
+  flex-wrap: wrap; 
+}
+
+.day-chip { 
+  background: rgba(255,255,255,0.06); 
+  color: #d1d5db; 
+  border: 1px solid rgba(255,255,255,0.12); 
+  padding: 0.35rem 0.6rem; 
+  border-radius: 999px; 
+  cursor: pointer; 
+}
+
+.day-chip.active { 
+  background: linear-gradient(135deg, #7c3aed, #6b21a8); 
+  color: #fff; 
+  border-color: rgba(255,255,255,0.16); 
+}
+
+/* 미리보기 */
+.preview { 
+  margin-top: 0.6rem; 
+  display: flex; 
+  flex-direction: column; 
+  gap: 0.3rem; 
+}
+
+.preview-item { 
+  display: flex; 
+  align-items: center; 
+  gap: 0.5rem; 
+  color: #cbd5e1; 
+  font-size: 0.95rem; 
+}
+
+.preview-item .dot { 
+  width: 6px; 
+  height: 6px; 
+  border-radius: 999px; 
+  background: #8b5cf6; 
+}
+
+/* 스케줄 행 */
+.schedule-row { 
+  background: rgba(255,255,255,0.03); 
+  border: 1px solid rgba(255,255,255,0.06); 
+  border-radius: 10px; 
+  padding: 0.75rem; 
+}
+
+.schedule-row .grid { 
+  display: grid; 
+  grid-template-columns: repeat(3, minmax(0, 1fr)); 
+  gap: 0.6rem; 
+}
+
+.field { 
+  display: flex; 
+  flex-direction: column; 
+  gap: 0.35rem; 
+}
+
+.field label { 
+  color: #d1d5db; 
+  font-size: 0.95rem; 
+}
+
+.field input, 
+.field select { 
+  border-radius: 8px; 
+  border: 2px solid #e5e7eb; 
+  background: rgba(26,26,26,0.8); 
+  color: #FFFFFF; 
+  padding: 12px; 
+  font-size: 14px; 
+  transition: border-color 0.2s, box-shadow 0.2s;
+  font-family: inherit;
+  color-scheme: dark;
+}
+
+.field input:focus,
+.field select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.field input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background-color: rgba(26,26,26,0.5);
+  border-color: #444;
+}
+
+.field input::placeholder {
+  color: #FFFFFF;
+  opacity: 0.7;
+}
+
+.field select option {
+  background-color: #000c2b;
+  color: #FFFFFF;
+}
+
+/* datetime-local과 date input 달력 아이콘 스타일링 */
+.field input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+.field input[type="date"]::-webkit-calendar-picker-indicator,
+.field input[type="time"]::-webkit-calendar-picker-indicator {
+  cursor: pointer !important;
+  opacity: 1 !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='white'%3e%3cpath fill-rule='evenodd' d='M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z' clip-rule='evenodd'/%3e%3c/svg%3e") !important;
+  background-size: 16px 16px !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 4px !important;
+  margin-left: 8px !important;
+  border: none !important;
+}
+
+/* 달력 피커 텍스트 스타일링 */
+.field input[type="datetime-local"]::-webkit-datetime-edit {
+  color: #FFFFFF;
+  background: transparent;
+}
+
+.field input[type="datetime-local"]::-webkit-datetime-edit-fields-wrapper {
+  background: transparent;
+}
+
+.field input[type="datetime-local"]::-webkit-datetime-edit-text {
+  color: #FFFFFF;
+  padding: 0 1px;
+}
+
+.field input[type="datetime-local"]::-webkit-datetime-edit-month-field,
+.field input[type="datetime-local"]::-webkit-datetime-edit-day-field,
+.field input[type="datetime-local"]::-webkit-datetime-edit-year-field,
+.field input[type="datetime-local"]::-webkit-datetime-edit-hour-field,
+.field input[type="datetime-local"]::-webkit-datetime-edit-minute-field {
+  color: #FFFFFF;
+  background: transparent;
+}
+
+/* 액션 버튼들 */
+.row-actions { 
+  display: flex; 
+  justify-content: flex-end; 
+  margin-top: 0.5rem; 
+}
+
+.remove-btn { 
+  background: rgba(239,68,68,0.12); 
+  color: #fca5a5; 
+  border: 1px solid rgba(239,68,68,0.25); 
+  padding: 0.4rem 0.6rem; 
+  border-radius: 8px; 
+  cursor: pointer; 
+}
+
+.add-row { 
+  display: flex; 
+  justify-content: flex-end; 
+}
+
+.add-btn { 
+  background: rgba(124,58,237,0.15); 
+  color: #c4b5fd; 
+  border: 1px solid rgba(124,58,237,0.35); 
+  padding: 0.5rem 0.75rem; 
+  border-radius: 8px; 
+  cursor: pointer; 
+}
+
+.actions { 
+  display: flex; 
+  justify-content: flex-end; 
+  margin-top: 1.5rem; 
+}
+
+.create-btn {
+  display: inline-flex; 
+  align-items: center; 
+  gap: 0.5rem;
+  background: linear-gradient(135deg, #7c3aed, #6b21a8);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 8px;
+  padding: 0.55rem 1rem;
+  cursor: pointer;
+}
+
+.create-btn[disabled] { 
+  opacity: 0.6; 
+  cursor: not-allowed; 
+}
+
+/* 결과 카드 */
+.result-card {
+  margin-top: 1rem;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+.result-card h4 { 
+  margin: 0 0 0.5rem 0; 
+  font-family: 'dongle', sans-serif; 
+  font-size: 1.3rem; 
+  color: #f3f4f6; 
+}
+
+.result-title { 
+  font-family: 'dongle', sans-serif; 
+  font-size: 1.2rem; 
+  color: #e5e7eb; 
+  margin: 0; 
+}
+
+.result-desc { 
+  color: #9ca3af; 
+  margin: 0.25rem 0 0; 
+}
+
+.result-id { 
+  color: #a3a3a3; 
+  font-size: 0.9rem; 
+  margin: 0.5rem 0 0; 
+}
+
+/* 내 코스 목록 */
+.my-courses { 
+  margin-top: 1.25rem; 
+}
+
+.section-title { 
+  margin: 0 0 0.5rem 0; 
+  font-family: 'dongle', sans-serif; 
+  font-size: 1.4rem; 
+  color: #f3f4f6; 
+}
+
+.loading, 
+.empty { 
+  color: #9ca3af; 
+  font-size: 0.95rem; 
+}
+
+.course-list { 
+  display: flex; 
+  flex-direction: column; 
+  gap: 0.6rem; 
+}
+
+.course-item { 
+  background: rgba(255,255,255,0.03); 
+  border: 1px solid rgba(255,255,255,0.06); 
+  border-radius: 10px; 
+  padding: 0.8rem; 
+}
+
+.course-header { 
+  display: flex; 
+  align-items: flex-start; 
+  justify-content: space-between; 
+  gap: 1rem; 
+  margin-bottom: 0.5rem; 
+}
+
+.course-head { 
+  display: flex; 
+  align-items: center; 
+  gap: 0.5rem; 
+}
+
+.course-title { 
+  font-family: 'dongle', sans-serif; 
+  font-size: 1.8rem; 
+  color: #e5e7eb;
+  font-weight: bold;
+}
+
+.badge { 
+  background: rgba(124,58,237,0.2); 
+  color: #c4b5fd; 
+  border: 1px solid rgba(124,58,237,0.35); 
+  padding: 0.1rem 0.4rem; 
+  border-radius: 6px; 
+  font-size: 0.8rem; 
+}
+
+.delete-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: rgba(239, 68, 68, 0.15);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 8px;
+  padding: 0.4rem 0.7rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.delete-btn:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.25);
+  transform: translateY(-1px);
+}
+
+.delete-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.course-desc { 
+  color: #9c9c9c; 
+  margin-top: 0.2rem;
+  word-break: break-all;
+  white-space: pre-wrap;
+  max-width: 40ch; /* 40자 기준으로 줄바꿈 */
+  line-height: 1.4;
+}
+
+.course-code { 
+  color: #ffffff; 
+  margin-top: 0.2rem; 
+  font-family: 'dongle', sans-serif;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.1);
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.copy-btn {
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 4px;
+  color: #ffffff;
+  padding: 0.2rem 0.4rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.copy-btn:hover {
+  background: rgba(255, 255, 255, 0.25);
+  color: #f0f0f0;
+  transform: translateY(-1px);
+}
+
+.copy-btn:active {
+  transform: translateY(0);
+}
+
+.course-schedules { 
+  display: flex; 
+  flex-direction: column; 
+  gap: 0.3rem; 
+  margin-top: 0.5rem; 
+}
+
+.sched { 
+  display: flex; 
+  flex-wrap: wrap; 
+  gap: 0.4rem 0.6rem; 
+  align-items: center; 
+  color: #d1d5db; 
+  font-size: 0.95rem; 
+}
+
+.chip { 
+  background: rgba(124,58,237,0.2);  
+  border: 1px solid rgba(124,58,237,0.35); 
+  color: #c4b5fd; 
+  padding: 0.05rem 0.4rem; 
+  border-radius: 999px; 
+  font-size: 0.8rem; 
+}
+
+.date-chip { 
+  background: rgba(34,197,94,0.15); 
+  border: 1px solid rgba(34,197,94,0.35); 
+  color: #2CB67D; 
+}
+
+.time { 
+  color: #e5e7eb; 
+}
+
+.first, 
+.until { 
+  color: #9ca3af; 
+}
+
+/* 페이지네이션 스타일 */
+.course-list-container {
+  display: flex;
+  flex-direction: column;
+}
+
+.pagination { 
+  display: flex; 
+  align-items: center; 
+  justify-content: center; 
+  gap: 1rem; 
+  margin-top: 1.5rem; 
+  padding: 1rem 0; 
+  border-top: 1px solid rgba(255,255,255,0.08); 
+}
+
+.page-btn { 
+  background: rgba(124,58,237,0.15); 
+  color: #c4b5fd; 
+  border: 1px solid rgba(124,58,237,0.35); 
+  border-radius: 6px; 
+  padding: 0.4rem 0.8rem; 
+  cursor: pointer; 
+  font-size: 0.9rem;
+  transition: all 0.2s ease;
+}
+
+.page-btn:hover:not(:disabled) { 
+  background: rgba(124,58,237,0.25); 
+  transform: translateY(-1px); 
+}
+
+.page-btn:disabled { 
+  opacity: 0.5; 
+  cursor: not-allowed; 
+  transform: none; 
+}
+
+.page-info { 
+  color: #e5e7eb; 
+  font-size: 0.9rem; 
+  font-weight: 500; 
+}

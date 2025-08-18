@@ -1,0 +1,252 @@
+.profile-page {
+  background-color: #1e1e1e;
+  color: white;
+  min-height: 100vh;
+  width: 100%;
+  overflow-x: hidden; /* 가로 스크롤 방지 */
+}
+
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  background-color: #1e1e1e;
+  color: white;
+}
+
+.profile-content {
+  display: flex;
+  padding: 1rem 2rem 2rem;
+  gap: 2rem;
+  max-width: 1300px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  min-height: calc(100vh - 80px); /* NavigationBar 높이 고려 */
+}
+
+.left-section {
+  flex: 1;
+  max-width: 400px;
+}
+
+.right-section {
+  flex: 2;
+}
+
+h2 {
+  font-family: 'Oleo Script', cursive !important; /* 폰트 적용 */
+  font-size: 2.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.profile-card {
+  background-color: #2d2d2d;
+  border-radius: 15px;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  position: relative;
+  min-height: 300px; /* 고정 높이 대신 최소 높이 사용 */
+  height: auto; /* 내용에 따라 높이 자동 조정 */
+}
+
+.profile-edit-button {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.5rem;
+  background: linear-gradient(135deg, #583ED2, #6B46C1);
+  color: white;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(88, 62, 210, 0.3);
+}
+
+.profile-edit-button:hover {
+  background: linear-gradient(135deg, #6B46C1, #7C3AED);
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: 0 6px 16px rgba(88, 62, 210, 0.4);
+}
+
+.profile-image {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  overflow: hidden;
+  background-color: #4a5568;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-initial {
+  font-size: 4rem;
+  color: white;
+  font-weight: bold;
+}
+
+.profile-info {
+  text-align: center;
+}
+
+.user-name {
+  font-size: 1.5rem;
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+
+.user-email {
+  color: #a0aec0;
+  font-size: 1rem;
+}
+
+.video-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.video-item {
+  display: flex;
+  gap: 1.5rem;
+  background-color: #2d2d2d;
+  padding: 1.5rem;
+  border-radius: 15px;
+}
+
+.video-thumbnail {
+  width: 200px;
+  height: 150px;
+  background-color: #1a1a1a;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.thumbnail-text {
+  color: white;
+  text-align: center;
+  padding: 1rem;
+}
+
+.video-details {
+  flex: 1;
+}
+
+.video-details h3 {
+  font-size: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.video-date {
+  color: #a0aec0;
+  font-size: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+
+.video-description {
+  color: #e2e8f0;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.lecture {
+  background-color: #583ED2;
+}
+
+/* 반응형 디자인 */
+@media (max-height: 900px) {
+  /* 작은 높이 화면 (노트북) 대응 */
+  .profile-content {
+    padding: 0.5rem 1.5rem 1.5rem;
+    gap: 1.5rem;
+    min-height: calc(100vh - 70px);
+  }
+
+  h2 {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  .profile-card {
+    padding: 1.5rem;
+    min-height: 250px;
+  }
+
+  .profile-image {
+    width: 120px;
+    height: 120px;
+  }
+
+  .profile-initial {
+    font-size: 3rem;
+  }
+
+  .video-item {
+    padding: 1rem;
+  }
+
+  .video-thumbnail {
+    width: 150px;
+    height: 100px;
+  }
+}
+
+@media (max-width: 768px) {
+  .profile-content {
+    flex-direction: column;
+    padding: 1rem;
+    min-height: calc(100vh - 60px);
+  }
+
+  .left-section {
+    max-width: none;
+  }
+
+  .video-item {
+    flex-direction: column;
+  }
+
+  .video-thumbnail {
+    width: 100%;
+    height: 200px;
+  }
+}
+
+@media (max-width: 480px) {
+  .profile-content {
+    padding: 0.5rem;
+    gap: 1rem;
+  }
+
+  h2 {
+    font-size: 1.8rem;
+  }
+
+  .profile-card {
+    padding: 1rem;
+  }
+
+  .video-item {
+    padding: 1rem;
+  }
+}
