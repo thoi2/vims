@@ -1,117 +1,143 @@
-# VIMS - Video Conference System
+# VIMS 프로젝트 README
 
-WebRTC 기반 화상회의 시스템입니다.
+본 문서는 GitLab 소스 클론 이후 **빌드 및 배포**, **외부 서비스 설정**, **DB 덤프 관리**, **시연 시나리오** 등을 정리하여 누구나 프로젝트를 재현 가능하도록 작성되었습니다.
 
-## 📁 프로젝트 구조
+---
 
-```
-BE-VIMS/
-├── docker-compose.yml          # 전체 서비스 orchestration
-├── backend/                    # Spring Boot 애플리케이션
-│   ├── src/
-│   ├── build.gradle.kts
-│   └── Dockerfile
-├── coturn/                     # COTURN 설정
-│   └── turnserver.conf
-├── mysql/                      # MySQL 초기화 스크립트
-│   └── init.sql
-├── kurento/                    # Kurento 설정 (확장용)
-└── README.md
-```
+## 1. GitLab 소스 클론 이후 빌드 및 배포 문서
 
-## 🚀 실행 방법
+### 1-1. 사용 기술 스택 및 버전
+- **JVM / WAS**
+  - JDK: Temurin 17
+  - Spring Boot 3.x (Gradle 기반 빌드)
+  - 내장 Tomcat WAS
+- **Python**
+  - FastAPI (Uvicorn)
+  - Celery Worker / Beat
+- **DB / Cache**
+  - MySQL 8.0
+  - Redis (port 6380)
+- **스토리지**
+  - AWS S3 (운영)
+  - MinIO (로컬 개발 시 S3 대체)
+- **배포**
+  - Docker + Docker Compose
+  - Nginx (운영 배포 시 리버스 프록시)
+- **IDE**
+  - IntelliJ IDEA / Eclipse (Java)
+  - VS Code / PyCharm (Python)
 
-### 전체 서비스 시작
+---
+
+### 1-2. 환경 변수
+
+운영 환경 기준 `.env.prod` 형식 예시:
+
 ```bash
-docker-compose up -d
-```
+ENV_FILE=.env.prod
 
-### 로그 확인
-```bash
-# 전체 로그
-docker-compose logs -f
+# DB
+SPRING_DATASOURCE_URL=
+SPRING_DATASOURCE_USERNAME=
+SPRING_DATASOURCE_PASSWORD=
 
-# 특정 서비스 로그
-docker-compose logs -f vims-app
-docker-compose logs -f kurento
-docker-compose logs -f coturn
-```
+# MYSQL
+MYSQL_ROOT_PASSWORD=
+MYSQL_PASSWORD=
+MYSQL_DATABASE=
+MYSQL_USER=
+TZ=
 
-### 서비스 중지
-```bash
-docker-compose down
-```
+# Google OAuth
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_REDIRECT_URI=
 
-### 데이터 볼륨까지 삭제
-```bash
-docker-compose down -v
-```
+# LiveKit
+LIVEKIT_API_KEY=
+LIVEKIT_API_SECRET=
+LIVEKIT_BASE_URL=
 
-## 🌐 서비스 포트
+# JWT
+JWT_SECRET=
 
-| 서비스 | 포트 | 용도 |
-|--------|------|------|
-| Spring Boot | 8080 | 웹 애플리케이션 |
-| MySQL | 3306 | 데이터베이스 |
-| Redis | 6379 | 세션 관리 |
-| Kurento | 8888 | 미디어 서버 |
-| COTURN | 3478, 5349 | STUN/TURN 서버 |
+# AWS S3
+AWS_ACCESS_KEY=
+AWS_SECRET_KEY=
+AWS_BUCKET_NAME=
+AWS_REGION=
 
-## 🔧 개발 환경
+# MINIO
+MINIO_ACCESS_KEY=
+MINIO_SECRET_KEY=
 
-### Spring Boot만 로컬에서 실행
-```bash
-# 외부 서비스들만 실행
-docker-compose up -d mysql redis kurento coturn
+# CloudFront Signer
+CDN_DOMAIN=
+CDN_KEY_PAIR_ID=
+CF_PRIVATE_KEY_PATH=
 
-# Spring Boot 로컬 실행
-cd backend
-./gradlew bootRun
-```
+# FastAPI URL
+FAST_API_URL=
 
-### 특정 서비스 재시작
-```bash
-docker-compose restart vims-app
-```
 
-## 📋 기본 계정
+# 0) 저장소 클론
+git clone <REPO_URL>
+cd <REPO_DIR>
 
-**MySQL**
-- Root: `root` / `rootpass`
-- App User: `vims` / `vimspass`
+# 1) 환경 파일 준비
+cp .env.prod.example .env.prod
+cp fastapi/.env.example fastapi/.env
+mkdir -p /var/local/vims/audio
+mkdir -p secrets
+# secrets/cf-private-pkcs8.pem 파일 준비 (PKCS#8 형식)
 
-**COTURN**
-- Username: `turnuser`
-- Password: `turnpass`
+# 2) 빌드 및 실행
+docker compose up -d --build
 
-## 🌍 접속 URL
+# 3) 로그 확인
+docker compose logs -f vims-app
 
-- **애플리케이션**: http://localhost:8080
-- **채팅 테스트**: http://localhost:8080/chat-test.html
-- **H2 Console** (개발시): http://localhost:8080/h2-console
 
-## ⚠️ 주의사항
+# DB 덤프 파일 최신본
+# 수동 복원
+docker exec -i $(docker compose ps -q mysql) \
+  mysql -u vims -pvimspass vims < db/dump/latest.sql
 
-1. **포트 충돌**: 각 서비스의 포트가 이미 사용 중이지 않은지 확인
-2. **방화벽**: COTURN의 UDP 포트 범위(49152-65535)가 방화벽에서 열려있는지 확인
-3. **메모리**: Kurento Media Server는 상당한 메모리를 사용하므로 충분한 리소스 확보 필요
+# 덤프 생성
+docker exec -i $(docker compose ps -q mysql) \
+  mysqldump -u vims -pvimspass vims > db/dump/$(date +%Y%m%d)_vims.sql
 
-## 🛠️ 트러블슈팅
+4. 시연 시나리오
+4-1. 로그인
 
-### 서비스 상태 확인
-```bash
-docker-compose ps
-```
+사이트 접속 → [로그인] 버튼
 
-### 컨테이너 내부 접속
-```bash
-docker-compose exec vims-app bash
-docker-compose exec mysql mysql -u vims -p
-```
+Google 로그인 성공 → 사용자 프로필 표시
 
-### 볼륨 초기화 (데이터 리셋)
-```bash
-docker-compose down -v
-docker volume prune
-docker-compose up -d
-```
+4-2. 강의장 생성
+
+"강의장 생성" 버튼 클릭
+
+제목, 인원 입력 후 생성
+
+roomCode 발급 확인
+
+4-3. 참가 및 화상 기능
+
+다른 사용자 브라우저에서 동일 roomCode로 입장
+
+오디오/비디오 정상 송수신 확인
+
+음소거/강퇴 기능 확인
+
+4-4. 녹화 기능
+
+[녹화 시작] → 일정 시간 후 [녹화 종료]
+
+CloudFront Signed URL을 통해 재생 확인
+
+4-5. 채팅 기능
+
+전체 채팅 / DM 전송
+
+알림 동작 확인
