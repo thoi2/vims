@@ -122,20 +122,19 @@ Celery Worker → STT + GPT 요약
 
 ### Backend
 
-Spring Boot 3.x (Java 21)
-├── Spring WebFlux (비동기)
-├── Spring Security + JWT (인증)
-├── WebSocket (실시간 통신)
+Spring Boot 3.x (Java 21)  
+├── Spring WebFlux (비동기)  
+├── Spring Security + JWT (인증)  
+├── WebSocket (실시간 통신)  
 └── R2DBC (비차단 DB)
-
-
 
 ### AI/ML
 
-FastAPI (Python)
-├── Celery (작업 큐)
-├── OpenAI API (GPT)
+FastAPI (Python)  
+├── Celery (작업 큐)  
+├── OpenAI API (GPT)  
 └── Whisper STT
+
 
 
 
