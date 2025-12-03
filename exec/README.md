@@ -91,11 +91,11 @@
 
 #### 처리 흐름
 
-강의 녹화 → 음성 추출 → FastAPI 요청 → Pending 저장
-↓
-Celery Worker → STT + GPT 요약
-↓
-성공: Done 상태 / 실패: 재시도 (최대 3회) → Error 상태
+강의 녹화 → 음성 추출 → FastAPI 요청 → Pending 저장  
+↓  
+Celery Worker → STT + GPT 요약  
+↓  
+성공: Done 상태 / 실패: 재시도 (최대 3회) → Error 상태  
 
 
 #### 주요 특징
@@ -156,27 +156,27 @@ FastAPI (Python)
 
 ## 시스템 아키텍처
 
-사용자
-  ↓
-Nginx (80)
-  ↓
-  ├─→ Spring Boot (8081)
-  │   - REST API
-  │   - WebSocket  
-  │   - JWT Auth
-  │
-  └─→ FastAPI (8000)
-      - AI 요약
-      - Celery 관리
+사용자  
+  ↓  
+Nginx (80)  
+  ↓  
+  ├─→ Spring Boot (8081)  
+  │   - REST API  
+  │   - WebSocket   
+  │   - JWT Auth  
+  │  
+  └─→ FastAPI (8000)  
+      - AI 요약  
+      - Celery 관리  
   
-데이터 레이어:
-- MySQL (3306)
-- Redis (6380)  
-- MinIO (9000)
-- AWS S3 + CloudFront
-
-백그라운드:
-- Celery Worker (STT 처리, GPT 요약)
+데이터 레이어:  
+- MySQL (3306)  
+- Redis (6380)    
+- MinIO (9000)  
+- AWS S3 + CloudFront  
+  
+백그라운드:  
+- Celery Worker (STT 처리, GPT 요약)  
 
 
 <br>
